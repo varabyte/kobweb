@@ -8,6 +8,7 @@ import com.varabyte.kobweb.gradle.core.util.Reporter
 import com.varabyte.kobweb.gradle.core.util.getJsDependencyResults
 import com.varabyte.kobweb.gradle.core.util.hasDependencyNamed
 import com.varabyte.kobwebx.gradle.markdown.INDENT
+import com.varabyte.kobwebx.gradle.markdown.handlers.conventions.FootnoteHandlerConventions
 import com.varabyte.kobwebx.gradle.markdown.util.escapeBackslashes
 import com.varabyte.kobwebx.gradle.markdown.util.escapeDollars
 import com.varabyte.kobwebx.gradle.markdown.util.escapeNewLines
@@ -87,7 +88,7 @@ class NodeScope(val reporter: Reporter, val data: TypedMap, private val indentCo
  * }
  * ```
  */
-abstract class MarkdownHandlers @Inject constructor(project: Project) {
+abstract class MarkdownHandlers @Inject constructor(project: Project) : FootnoteMarkdownHandlers {
     /**
      * Keys which can be used to read/write data values into/out of the [NodeScope.data] container.
      */
@@ -486,6 +487,7 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
             sb.toString()
         }
 
+        FootnoteHandlerConventions.register(this)
         // endregion
     }
 }
