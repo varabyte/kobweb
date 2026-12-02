@@ -127,6 +127,10 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) : Footnote
      * will generate a header tag with `id="this-is-a-section"`
      *
      * See also [idGenerator] if you need to override the default algorithm used for generating these IDs.
+     *
+     * While this is true, every heading on the page reserves its ID before any handler runs, even if a custom [heading]
+     * handler never uses it. IDs for footnotes are generated after headings, so a footnote whose ID clashes with a
+     * heading gets a `-2`, `-3`, ... suffix.
      */
     @get:Input
     abstract val generateHeaderIds: Property<Boolean>

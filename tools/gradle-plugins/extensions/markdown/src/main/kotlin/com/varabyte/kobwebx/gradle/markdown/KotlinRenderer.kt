@@ -6,10 +6,16 @@ import com.varabyte.kobweb.project.common.FqNameShortcut
 import com.varabyte.kobweb.project.common.PackageName
 import com.varabyte.kobweb.project.common.PackageShortcut
 import com.varabyte.kobwebx.frontmatter.FrontMatterElement
+import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteBackReference
+import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteListSection
+import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.ReferencedFootnoteDefinition
+import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.NumberedFootnoteReference
+import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.moveFootnotesToPageEnd
 import com.varabyte.kobwebx.gradle.markdown.ext.kobwebcall.KobwebCall
 import com.varabyte.kobwebx.gradle.markdown.ext.kobwebcall.KobwebCallBlock
 import com.varabyte.kobwebx.gradle.markdown.ext.kobwebcall.KobwebCallBlockVisitor
 import com.varabyte.kobwebx.gradle.markdown.frontmatter.FrontMatterBlock
+import com.varabyte.kobwebx.gradle.markdown.handlers.JB_DOM
 import com.varabyte.kobwebx.gradle.markdown.handlers.MarkdownHandlers
 import com.varabyte.kobwebx.gradle.markdown.handlers.NodeScope
 import com.varabyte.kobwebx.gradle.markdown.report.MarkdownLocation
@@ -91,6 +97,7 @@ class KotlinRenderer internal constructor(
     override fun render(node: Node, output: Appendable) {
         node.accept(SoftLineBreakConversionVisitor())
         if (handlers.generateHeaderIds.get()) node.accept(HeadingIdAllocationVisitor())
+        node.moveFootnotesToPageEnd(generateId = { text -> handlers.allocateId(text, data) })
         node.accept(TextMergingVisitor())
 
         val frontMatterData = with(FrontMatterVisitor()) {
@@ -491,6 +498,9 @@ class KotlinRenderer internal constructor(
                     output.appendLine("$indent${customNode.toFqn(projectGroup)}")
                 }
 
+                is NumberedFootnoteReference -> doVisit(customNode, handlers.footnoteReferenceLink)
+                is FootnoteBackReference -> doVisit(customNode, handlers.footnoteBackReference)
+
                 is TableHead -> visit(customNode)
                 is TableBody -> visit(customNode)
                 is TableRow -> visit(customNode)
@@ -541,6 +551,13 @@ class KotlinRenderer internal constructor(
                             output.appendLine("$indent}")
                         }
                     }
+                }
+
+                is FootnoteListSection -> doVisit(customBlock, handlers.footnoteListSection)
+                is ReferencedFootnoteDefinition -> {
+                    val scope = NodeScope(reporter.at(customBlock.toLocation()), data, indentCount)
+                    val id = with(handlers) { customBlock.id.escapeSingleQuotedText() }
+                    doVisit(customBlock, "$JB_DOM.Li(attrs = { id(\"$id\") })", scope)
                 }
 
                 is FrontMatterBlock -> {

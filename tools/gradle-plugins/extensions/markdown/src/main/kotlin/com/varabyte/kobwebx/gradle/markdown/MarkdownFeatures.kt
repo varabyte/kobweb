@@ -6,6 +6,7 @@ import com.varabyte.kobwebx.gradle.markdown.ext.kobwebcall.KobwebCallExtension
 import com.varabyte.kobwebx.gradle.markdown.frontmatter.FrontMatterExtension
 import org.commonmark.Extension
 import org.commonmark.ext.autolink.AutolinkExtension
+import org.commonmark.ext.footnotes.FootnotesExtension
 import org.commonmark.ext.gfm.tables.TablesExtension
 import org.commonmark.ext.task.list.items.TaskListItemsExtension
 import org.commonmark.parser.IncludeSourceSpans
@@ -102,6 +103,21 @@ abstract class MarkdownFeatures {
     @get:Input
     abstract val taskList: Property<Boolean>
 
+    /**
+     * If true, support creating footnotes via a convenient syntax:
+     *
+     * ```
+     * Main text[^1]
+     *
+     * [^1]: Additional text in a footnote
+     * ```
+     *
+     * Defaults to `false`.
+     * @see <a href="https://github.com/commonmark/commonmark-java#footnotes">Footnotes</a>
+     */
+    @get:Input
+    abstract val footnotes: Property<Boolean>
+
     init {
         autolink.convention(true)
         frontMatter.convention(true)
@@ -109,6 +125,7 @@ abstract class MarkdownFeatures {
         kobwebCallDelimiters.convention('{' to '}')
         tables.convention(true)
         taskList.convention(true)
+        footnotes.convention(false)
     }
 
     /**
@@ -134,6 +151,9 @@ abstract class MarkdownFeatures {
         }
         if (taskList.get()) {
             extensions.add(TaskListItemsExtension.create())
+        }
+        if (footnotes.get()) {
+            extensions.add(FootnotesExtension.create())
         }
 
         return Parser.builder()
