@@ -206,8 +206,12 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
     /** Returns the page-unique ID of [heading], allocating it on first use. */
     internal fun headingId(heading: Heading, data: TypedMap): String =
         data.computeIfAbsent(DataKeys.HeadingIds) { mutableMapOf() }.getOrPut(heading) {
-            data.getValue(DataKeys.PageIds).allocate(idGenerator.get().invoke(heading.nestedLiteral))
+            allocateId(heading.nestedLiteral, data)
         }
+
+    /** Returns an ID for [text] that no other ID on the page uses, made by [idGenerator] plus a numeric suffix. */
+    internal fun allocateId(text: String, data: TypedMap): String =
+        data.getValue(DataKeys.PageIds).allocate(idGenerator.get().invoke(text))
 
     /**
      * Data pulled out of an [Image] node into an easier-to-consume format.

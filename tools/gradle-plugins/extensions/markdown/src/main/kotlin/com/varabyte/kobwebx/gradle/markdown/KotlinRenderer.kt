@@ -213,9 +213,6 @@ class KotlinRenderer internal constructor(
         finish()
     }
 
-    private fun allocateId(text: String): String =
-        data.getValue(MarkdownHandlers.DataKeys.PageIds).allocate(handlers.idGenerator.get().invoke(text))
-
     private inner class HeadingIdAllocationVisitor : AbstractVisitor() {
         override fun visit(heading: Heading) {
             val _ = handlers.headingId(heading, data)
