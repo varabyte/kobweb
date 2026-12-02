@@ -16,6 +16,7 @@ import com.varabyte.kobwebx.gradle.markdown.report.MarkdownLocation
 import com.varabyte.kobwebx.gradle.markdown.report.MarkdownReporter
 import com.varabyte.kobwebx.gradle.markdown.report.at
 import com.varabyte.kobwebx.gradle.markdown.util.NodeCache
+import com.varabyte.kobwebx.gradle.markdown.util.UniqueIdAllocator
 import com.varabyte.kobwebx.gradle.markdown.util.escapeQuotes
 import org.commonmark.ext.gfm.tables.TableBlock
 import org.commonmark.ext.gfm.tables.TableBody
@@ -84,10 +85,12 @@ class KotlinRenderer internal constructor(
     // Flexible data which can be used by Node handlers however they need
     private val data = TypedMap().apply {
         set(MarkdownHandlers.DataKeys.ProjectGroup, projectGroup)
+        set(MarkdownHandlers.DataKeys.PageIds, UniqueIdAllocator())
     }
 
     override fun render(node: Node, output: Appendable) {
         node.accept(SoftLineBreakConversionVisitor())
+        if (handlers.generateHeaderIds.get()) node.accept(HeadingIdAllocationVisitor())
         node.accept(TextMergingVisitor())
 
         val frontMatterData = with(FrontMatterVisitor()) {
@@ -208,6 +211,15 @@ class KotlinRenderer internal constructor(
     private fun RenderVisitor.visitAndFinish(node: Node) {
         node.accept(this)
         finish()
+    }
+
+    private fun allocateId(text: String): String =
+        data.getValue(MarkdownHandlers.DataKeys.PageIds).allocate(handlers.idGenerator.get().invoke(text))
+
+    private inner class HeadingIdAllocationVisitor : AbstractVisitor() {
+        override fun visit(heading: Heading) {
+            val _ = handlers.headingId(heading, data)
+        }
     }
 
     /** Soft breaks between lines should just become spaces. */

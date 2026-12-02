@@ -13,6 +13,7 @@ import com.varabyte.kobwebx.gradle.markdown.util.escapeDollars
 import com.varabyte.kobwebx.gradle.markdown.util.escapeNewLines
 import com.varabyte.kobwebx.gradle.markdown.util.escapeQuotes
 import com.varabyte.kobwebx.gradle.markdown.util.escapeTripleQuotes
+import com.varabyte.kobwebx.gradle.markdown.util.UniqueIdAllocator
 import com.varabyte.kobwebx.gradle.markdown.util.nestedLiteral
 import org.commonmark.ext.gfm.tables.TableBlock
 import org.commonmark.ext.gfm.tables.TableBody
@@ -100,6 +101,9 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
          * Using this instead of `project.group` avoids conflicting with the Gradle build cache.
          */
         val ProjectGroup = Key.create<String>("md.project.group")
+
+        /** Key used to fetch the allocator that keeps every generated ID on the page unique. */
+        internal val PageIds = Key.create<UniqueIdAllocator>("md.page.ids")
     }
 
     /**
@@ -199,6 +203,12 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
     fun String.escapeSingleQuotedText() = escapeBackslashes().escapeQuotes().escapeDollars().escapeNewLines()
     fun String.escapeTripleQuotedText() = escapeDollars().escapeTripleQuotes()
 
+    /** Returns the page-unique ID of [heading], allocating it on first use. */
+    internal fun headingId(heading: Heading, data: TypedMap): String =
+        data.computeIfAbsent(DataKeys.HeadingIds) { mutableMapOf() }.getOrPut(heading) {
+            data.getValue(DataKeys.PageIds).allocate(idGenerator.get().invoke(heading.nestedLiteral))
+        }
+
     /**
      * Data pulled out of an [Image] node into an easier-to-consume format.
      *
@@ -273,20 +283,7 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
             buildString {
                 append("$JB_DOM.H${heading.level}")
                 if (generateHeaderIds.get()) {
-                    val text = heading.nestedLiteral
-                    val headingIds = data.computeIfAbsent(DataKeys.HeadingIds) { mutableMapOf() }
-                    val id = run {
-                        val baseId = idGenerator.get().invoke(text)
-                        var currId = baseId
-                        var count = 2
-                        while (headingIds.containsValue(currId)) {
-                            currId = "$baseId-$count"
-                            ++count
-                        }
-                        currId
-                    }
-                    headingIds[heading] = id
-                    append("(attrs = { id(\"$id\") })")
+                    append("(attrs = { id(\"${headingId(heading, data).escapeSingleQuotedText()}\") })")
                 }
             }
         }
