@@ -38,6 +38,8 @@ class ComposeTestScope : CoroutineScope by MainScope() {
 
     private var waitForRecompositionCompleteContinuation: Continuation<Unit>? = null
 
+    private var currentComposition: Composition? = null
+
     init {
         document.body!!.appendChild(root)
     }
@@ -52,15 +54,27 @@ class ComposeTestScope : CoroutineScope by MainScope() {
      * Creates a new composition with a given Composable [content].
      */
     fun composition(content: @Composable () -> Unit) {
+        disposeComposition()
         root.clear()
 
-        renderComposable(
+        currentComposition = renderComposable(
             root = root, monotonicFrameClock = TestMonotonicClockImpl(
                 onRecomposeComplete = this::onRecompositionComplete
             )
         ) {
             content()
         }
+    }
+
+    private fun disposeComposition() {
+        currentComposition?.dispose()
+        currentComposition = null
+    }
+
+    /** Releases everything this scope created. Called by [runComposeTest] when the test finishes. */
+    internal fun cleanUp() {
+        disposeComposition()
+        root.remove()
     }
 
      /**
@@ -141,7 +155,7 @@ fun runComposeTest(block: suspend ComposeTestScope.() -> Unit): Promise<Any> {
         try {
             block(scope)
         } finally {
-            scope.root.remove()
+            scope.cleanUp()
         }
     }
 }
