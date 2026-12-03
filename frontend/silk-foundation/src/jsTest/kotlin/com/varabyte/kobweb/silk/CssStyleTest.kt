@@ -5,6 +5,7 @@ import com.varabyte.kobweb.compose.ui.Modifier
 import com.varabyte.kobweb.compose.ui.graphics.Colors
 import com.varabyte.kobweb.compose.ui.modifiers.*
 import com.varabyte.kobweb.silk.init.initSilk
+import com.varabyte.kobweb.silk.style.ColorModeStrategy
 import com.varabyte.kobweb.silk.style.ComponentKind
 import com.varabyte.kobweb.silk.style.CssStyle
 import com.varabyte.kobweb.silk.style.addVariant
@@ -13,6 +14,7 @@ import com.varabyte.kobweb.silk.style.base
 import com.varabyte.kobweb.silk.style.extendedBy
 import com.varabyte.kobweb.silk.style.extendedByBase
 import com.varabyte.kobweb.silk.style.toModifier
+import com.varabyte.kobweb.silk.style.useSuffix
 import com.varabyte.kobweb.silk.testutils.flattenCssRules
 import com.varabyte.kobweb.silk.testutils.toTestAttrs
 import com.varabyte.kobweb.silk.theme.ImmutableSilkTheme
@@ -133,19 +135,36 @@ class CssStyleTest {
         }
 
         callComposable {
-            ColorMode.currentState.value = ColorMode.LIGHT
-            assertThat(BaseStyle.toModifier().toTestAttrs().classes)
-                .containsExactly(BaseStyle.name, "${BaseStyle.name}_light")
-            assertThat(SecondaryStyle.toModifier().toTestAttrs().classes).containsExactly(
-                SecondaryStyle.name, "${SecondaryStyle.name}_light", BaseStyle.name, "${BaseStyle.name}_light"
-            )
+            // Color mode suffixed classes are only added when the browser lacks `@scope` support (legacy behavior).
+            // We can't easily force that branch, outside of running tests on a legacy browser, but we'll leave the
+            // `else` branch here as documentation for older behavior.
+            if (ColorModeStrategy.current == ColorModeStrategy.SCOPE) {
+                ColorMode.currentState.value = ColorMode.LIGHT
+                assertThat(BaseStyle.toModifier().toTestAttrs().classes).containsExactly(BaseStyle.name)
+                assertThat(SecondaryStyle.toModifier().toTestAttrs().classes)
+                    .containsExactly(SecondaryStyle.name, BaseStyle.name)
 
-            ColorMode.currentState.value = ColorMode.DARK
-            assertThat(BaseStyle.toModifier().toTestAttrs().classes)
-                .containsExactly(BaseStyle.name, "${BaseStyle.name}_dark")
-            assertThat(SecondaryStyle.toModifier().toTestAttrs().classes).containsExactly(
-                SecondaryStyle.name, "${SecondaryStyle.name}_dark", BaseStyle.name, "${BaseStyle.name}_dark"
-            )
+                ColorMode.currentState.value = ColorMode.DARK
+                assertThat(BaseStyle.toModifier().toTestAttrs().classes).containsExactly(BaseStyle.name)
+                assertThat(SecondaryStyle.toModifier().toTestAttrs().classes)
+                    .containsExactly(SecondaryStyle.name, BaseStyle.name)
+            } else {
+                check(ColorModeStrategy.current == ColorModeStrategy.SUFFIX)
+
+                ColorMode.currentState.value = ColorMode.LIGHT
+                assertThat(BaseStyle.toModifier().toTestAttrs().classes)
+                    .containsExactly(BaseStyle.name, "${BaseStyle.name}_light")
+                assertThat(SecondaryStyle.toModifier().toTestAttrs().classes).containsExactly(
+                    SecondaryStyle.name, "${SecondaryStyle.name}_light", BaseStyle.name, "${BaseStyle.name}_light"
+                )
+
+                ColorMode.currentState.value = ColorMode.DARK
+                assertThat(BaseStyle.toModifier().toTestAttrs().classes)
+                    .containsExactly(BaseStyle.name, "${BaseStyle.name}_dark")
+                assertThat(SecondaryStyle.toModifier().toTestAttrs().classes).containsExactly(
+                    SecondaryStyle.name, "${SecondaryStyle.name}_dark", BaseStyle.name, "${BaseStyle.name}_dark"
+                )
+            }
         }
     }
 

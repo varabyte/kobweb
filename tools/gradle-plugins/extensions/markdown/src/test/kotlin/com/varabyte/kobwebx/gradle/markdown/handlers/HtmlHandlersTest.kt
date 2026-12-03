@@ -290,7 +290,7 @@ class HtmlHandlersTest {
     @Test
     fun `raw tag handler receives the text inside each opening tag`() {
         val rawTags = mutableListOf<String>()
-        fixture.renderMarkdown(
+        val _ = fixture.renderMarkdown(
             """Hello <span id="x">there</span><br><img src="a.png" />!""",
             filePath = "Hello.md",
             route = null,

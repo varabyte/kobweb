@@ -27,20 +27,30 @@ tasks.withType<KotlinCompile>().configureEach {
     compilerOptions.jvmTarget.set(jvmTarget)
 }
 
-// Set jdk-release for all compilation targets. See also: https://jakewharton.com/kotlins-jdk-release-compatibility-flag/
+fun ListProperty<String>.addCommonKobwebArgs() {
+    add("-Xreturn-value-checker=full")
+}
+
+// Set jdk-release for all JVM compilation targets.
+// See also: https://jakewharton.com/kotlins-jdk-release-compatibility-flag/
 // (Short version: resolves ambiguity Kotlin extension methods and new methods added into more recent JDKs)
+fun ListProperty<String>.addJvmOnlyKobwebArgs() {
+    add("-Xjdk-release=${jvmTarget.target}")
+}
 
 pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
     configure<KotlinMultiplatformExtension> {
+        compilerOptions.freeCompilerArgs.addCommonKobwebArgs()
         targets.withType<KotlinJvmTarget>().configureEach {
-            compilerOptions.freeCompilerArgs.add("-Xjdk-release=${jvmTarget.target}")
+            compilerOptions.freeCompilerArgs.addJvmOnlyKobwebArgs()
         }
     }
 }
 
 pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
     configure<KotlinJvmExtension> {
-        compilerOptions.freeCompilerArgs.add("-Xjdk-release=${jvmTarget.target}")
+        compilerOptions.freeCompilerArgs.addCommonKobwebArgs()
+        compilerOptions.freeCompilerArgs.addJvmOnlyKobwebArgs()
     }
 }
 

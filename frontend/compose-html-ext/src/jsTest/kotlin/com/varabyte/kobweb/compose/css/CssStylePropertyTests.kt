@@ -20,7 +20,7 @@ class CssStylePropertyTests {
     private fun styleToText(block: StyleScope.() -> Unit): String {
         return CssTestUtils.styleToText(block)
             .also {
-                assertWithMessage("Browser should recognize style `$it`").that(CssTestUtils.isValidCss(block))
+                assertWithMessage("Browser should recognize style `$it`").that(CssTestUtils.isValidCss(block)).isTrue()
             }
     }
 

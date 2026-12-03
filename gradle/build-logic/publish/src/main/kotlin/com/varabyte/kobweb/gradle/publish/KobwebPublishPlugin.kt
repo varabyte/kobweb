@@ -86,11 +86,6 @@ class KobwebPublishPlugin : Plugin<Project> {
             apply("com.vanniktech.maven.publish")
         }
 
-        // Opt in published artifacts to unused return value checker
-        // See: https://github.com/Kotlin/KEEP/blob/main/proposals/KEEP-0412-unused-return-value-checker.md#opting-in-your-library
-        (project.kotlinExtension as HasConfigurableKotlinCompilerOptions<*>)
-            .compilerOptions.freeCompilerArgs.add("-Xreturn-value-checker=full")
-
         project.configureDokka()
 
         val config = project.extensions.create<KobwebPublicationConfig>("kobwebPublication", project.objects)

@@ -280,6 +280,6 @@ class ApiJarFile(
         // Force initialization. This will trigger @InitApi calls when the server starts up, instead of waiting lazily
         // for the first time an API route is triggered (which could add a lot of unexpected and unwanted latency to the
         // first time a server request is made).
-        apis
+        val _ = apis
     }
 }

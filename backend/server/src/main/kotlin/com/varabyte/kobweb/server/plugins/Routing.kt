@@ -407,7 +407,7 @@ private suspend fun RoutingContext.handleApiCall(
                 contentType = body?.contentType?.let { ContentType.parse(it) },
                 contentLength = content.length,
             ) {
-                content.use { it.transferTo(this) }
+                content.use { val _ = it.transferTo(this) }
             }
         } catch (t: Throwable) {
             // Show the stack trace of the user's code but no need to share anything outside of that.
@@ -683,6 +683,7 @@ private fun List<Redirect>.toPatternMappers(): List<PatternMapper> {
 }
 
 @Suppress("NAME_SHADOWING")
+@IgnorableReturnValue
 private suspend fun RoutingContext.handleRedirect(
     basePath: String,
     path: String,
