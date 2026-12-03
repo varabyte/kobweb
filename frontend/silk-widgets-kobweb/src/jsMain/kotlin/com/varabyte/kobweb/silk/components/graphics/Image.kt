@@ -31,43 +31,41 @@ val FitWidthImageVariant = ImageStyle.addVariantBase {
 }
 
 /**
- * A list of values that hint to the user agent as to how to best schedule the loading of the image to optimize page performance.
- *
- * @param Eager The default behavior, eager tells the browser to load the image as soon as the <img> element is processed.
- * @param Lazy Tells the user agent to hold off on loading the image until the browser estimates that it will be needed imminently.
+ * Hints to the browser when to load the image.
  */
 enum class ImageLoading {
+    /** Load the image as soon as the `<img>` element is processed (the default). */
     Eager,
+
+    /** Defer loading the image until the browser estimates it will be needed soon. */
     Lazy;
 
     override fun toString() = name.lowercase()
 }
 
 /**
- * A list of values that hint to the browser as to whether it should perform image decoding along with other tasks in a single step [Sync], or allow other content to be rendered before this completes [Async].
- *
- * @param Sync Decode the image synchronously for atomic presentation with other content.
- * @param Async Decode the image asynchronously and allow other content to be rendered before this completes.
- * @param Auto No preference for the decoding mode; the browser decides what is best for the user.
+ * Hints to the browser how urgently to fetch an image compared to other images.
  */
-enum class ImageDecoding {
-    Sync,
-    Async,
+enum class ImageFetchPriority {
+    /** Fetch sooner than other images. */
+    High,
+    /** Fetch later than other images. */
+    Low,
+    /** Let the browser decide (the default). */
     Auto;
 
     override fun toString() = name.lowercase()
 }
 
 /**
- * A list of values that indicate how the browser should prioritize fetching a particular image relative to other images.
- *
- * @param High Fetch the image at a high priority relative to other images with the same internal prioritization.
- * @param Low Fetch the image at a low priority relative to other images with the same internal prioritization.
- * @param Auto Don't set a user preference for the fetch priority.
+ * Hints to the browser whether to decode an image before or after rendering the surrounding content.
  */
-enum class ImageFetchPriority {
-    High,
-    Low,
+enum class ImageDecoding {
+    /** Decode first, so the image appears together with the surrounding content. */
+    Sync,
+    /** Render other content first instead of waiting for the image to decode. */
+    Async,
+    /** Let the browser decide (the default). */
     Auto;
 
     override fun toString() = name.lowercase()
@@ -95,8 +93,8 @@ fun Image(
     height: Int? = null,
     alt: String = "",
     loading: ImageLoading? = null,
-    decoding: ImageDecoding? = null,
     fetchPriority: ImageFetchPriority? = null,
+    decoding: ImageDecoding? = null,
     ref: ElementRefScope<HTMLImageElement>? = null,
 ) {
     if (ref != null) {
@@ -108,8 +106,8 @@ fun Image(
         if (width != null) attr("width", width.toString())
         if (height != null) attr("height", height.toString())
         if (loading != null) attr("loading", loading.toString())
-        if (decoding != null) attr("decoding", decoding.toString())
         if (fetchPriority != null) attr("fetchpriority", fetchPriority.toString())
+        if (decoding != null) attr("decoding", decoding.toString())
     })
 }
 
@@ -139,8 +137,8 @@ fun Image(
     width: Int? = null,
     height: Int? = null,
     loading: ImageLoading? = null,
-    decoding: ImageDecoding? = null,
     fetchPriority: ImageFetchPriority? = null,
+    decoding: ImageDecoding? = null,
     ref: ElementRefScope<HTMLImageElement>? = null,
 ) {
     Image(
@@ -151,8 +149,8 @@ fun Image(
         height = height,
         alt = description,
         loading = loading,
-        decoding = decoding,
         fetchPriority = fetchPriority,
+        decoding = decoding,
         ref = ref,
     )
 }
