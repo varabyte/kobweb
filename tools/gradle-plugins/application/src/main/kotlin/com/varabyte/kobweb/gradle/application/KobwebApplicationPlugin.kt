@@ -399,7 +399,7 @@ class KobwebApplicationPlugin @Inject constructor(
                 dependsOn(kobwebCleanSiteTask)
                 dependsOn(kobwebCreateServerScriptsTask)
                 dependsOn(kobwebStartTask)
-                dependsOn(project.tasks.namedOrNull(jsTarget.browserProductionWebpack))
+                project.tasks.namedOrNull(jsTarget.browserProductionWebpack)?.let { dependsOn(it) }
             }
 
             kobwebListRoutesTask.configure {
@@ -416,7 +416,7 @@ class KobwebApplicationPlugin @Inject constructor(
             kobwebStartTask.configure {
                 if (env == ServerEnvironment.DEV) {
                     // If this site has server routes, make sure we built the jar that our servers can load
-                    dependsOn(project.tasks.namedOrNull(jvmTarget.jar))
+                    project.tasks.namedOrNull(jvmTarget.jar)?.let { dependsOn(it) }
                 }
             }
 

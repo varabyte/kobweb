@@ -1,10 +1,11 @@
-import org.gradle.api.plugins.JavaPlugin.API_ELEMENTS_CONFIGURATION_NAME
 import org.jetbrains.kotlin.assignment.plugin.gradle.AssignmentExtension
 import org.jetbrains.kotlin.assignment.plugin.gradle.AssignmentSubplugin
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
+import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 import org.jetbrains.kotlin.gradle.targets.jvm.KotlinJvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 import org.jetbrains.kotlin.samWithReceiver.gradle.SamWithReceiverExtension
@@ -27,10 +28,6 @@ tasks.withType<KotlinCompile>().configureEach {
     compilerOptions.jvmTarget.set(jvmTarget)
 }
 
-fun ListProperty<String>.addCommonKobwebArgs() {
-    add("-Xreturn-value-checker=full")
-}
-
 // Set jdk-release for all JVM compilation targets.
 // See also: https://jakewharton.com/kotlins-jdk-release-compatibility-flag/
 // (Short version: resolves ambiguity Kotlin extension methods and new methods added into more recent JDKs)
@@ -40,7 +37,8 @@ fun ListProperty<String>.addJvmOnlyKobwebArgs() {
 
 pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
     configure<KotlinMultiplatformExtension> {
-        compilerOptions.freeCompilerArgs.addCommonKobwebArgs()
+        @OptIn(ExperimentalKotlinGradlePluginApi::class)
+        returnValueCheckerMode = ReturnValueCheckerMode.Full
         targets.withType<KotlinJvmTarget>().configureEach {
             compilerOptions.freeCompilerArgs.addJvmOnlyKobwebArgs()
         }
@@ -49,7 +47,8 @@ pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
 
 pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
     configure<KotlinJvmExtension> {
-        compilerOptions.freeCompilerArgs.addCommonKobwebArgs()
+        @OptIn(ExperimentalKotlinGradlePluginApi::class)
+        returnValueCheckerMode = ReturnValueCheckerMode.Full
         compilerOptions.freeCompilerArgs.addJvmOnlyKobwebArgs()
     }
 }
@@ -69,7 +68,7 @@ pluginManager.withPlugin("java-gradle-plugin") {
         compilerOptions {
             // Pin to the oldest supported language level to ensure compatibility with older Gradle versions.
             // https://docs.gradle.org/current/userguide/compatibility.html#kotlin
-            val target = @Suppress("DEPRECATION") KotlinVersion.KOTLIN_2_0
+            val target = @Suppress("DEPRECATION") KotlinVersion.KOTLIN_2_2
             languageVersion = target
             apiVersion = target
             // Suppress warning about deprecated language version
@@ -84,9 +83,5 @@ pluginManager.withPlugin("java-gradle-plugin") {
                 apiVersion = KotlinVersion.DEFAULT
             }
         }
-    }
-    // Set minimum supported Gradle version
-    configurations.named(API_ELEMENTS_CONFIGURATION_NAME) {
-        attributes.attribute(GradlePluginApiVersion.GRADLE_PLUGIN_API_VERSION_ATTRIBUTE, objects.named("8.3"))
     }
 }

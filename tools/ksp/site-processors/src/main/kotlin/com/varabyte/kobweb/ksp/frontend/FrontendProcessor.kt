@@ -376,7 +376,7 @@ internal class FrontendProcessor(
     /**
      * Search the user's code for references to silk types and generate metadata for them
      */
-    private inner class SilkVisitor(resolver: Resolver) : KSVisitorVoid() {
+    private inner class SilkVisitor(resolver: Resolver) : KSVisitorVoid(apiFeatures) {
         private val types = SilkTypes(resolver)
         private val declarations = run {
             val cssStyleDeclaration = DeclarationType(
@@ -787,6 +787,7 @@ internal class FrontendProcessor(
 
             return layoutsFor[decl]?.let { parentLayout ->
                 val hasChildCycle = detectLayoutCycle(parentLayout.method, path, errorCtx)
+                @Suppress("Since15") // -Xjdk-release=11 makes this resolve to Kotlin's removeLast, not JDK 21's
                 path.removeLast()
                 hasChildCycle
             } ?: false

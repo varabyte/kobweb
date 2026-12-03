@@ -1,8 +1,8 @@
 [versions]
-compose-runtime = "1.12.1"
-compose-html = "1.12.2"
-kotlin = "2.4.10"
-kotlinx-serialization = "1.11.0"
+compose-runtime = "1.13.1"
+compose-html = "1.13.0"
+kotlin = "2.5.0"
+kotlinx-serialization = "1.13.0"
 
 [libraries]
 compose-html-core = { module = "org.jetbrains.compose.html:html-core", version.ref = "compose-html" }

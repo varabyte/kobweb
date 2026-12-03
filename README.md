@@ -1,4 +1,4 @@
-[![kobweb: 0.25.2](https://img.shields.io/badge/kobweb-0.25.2-blue)](COMPATIBILITY.md)
+[![kobweb: 0.26.0](https://img.shields.io/badge/kobweb-0.26.0-blue)](COMPATIBILITY.md)
 [![kobweb-cli: 0.9.23](https://img.shields.io/badge/kobweb_cli-0.9.23-blue)](https://github.com/varabyte/kobweb-cli)
 <br>
 [![kotlin: 2.4.10](https://img.shields.io/badge/kotlin-2.4.10-blue?logo=kotlin)](COMPATIBILITY.md)

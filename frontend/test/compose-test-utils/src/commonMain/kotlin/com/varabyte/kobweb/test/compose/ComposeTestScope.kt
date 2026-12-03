@@ -15,7 +15,6 @@ import org.w3c.dom.MutationObserverInit
 import org.w3c.dom.css.CSSStyleDeclaration
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.resume
-import kotlin.coroutines.suspendCoroutine
 import kotlin.js.Promise
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
@@ -104,14 +103,12 @@ class ComposeTestScope : CoroutineScope by MainScope() {
     /**
      * Suspends until recomposition completes.
      */
-    suspend fun waitForRecompositionComplete() {
-        suspendCancellableCoroutine { continuation ->
-            waitForRecompositionCompleteContinuation = continuation
+    suspend fun waitForRecompositionComplete(): Unit = suspendCancellableCoroutine { continuation ->
+        waitForRecompositionCompleteContinuation = continuation
 
-            continuation.invokeOnCancellation {
-                if (waitForRecompositionCompleteContinuation === continuation) {
-                    waitForRecompositionCompleteContinuation = null
-                }
+        continuation.invokeOnCancellation {
+            if (waitForRecompositionCompleteContinuation === continuation) {
+                waitForRecompositionCompleteContinuation = null
             }
         }
     }
@@ -172,7 +169,7 @@ private class TestMonotonicClockImpl(private val onRecomposeComplete: () -> Unit
 
     override suspend fun <R> withFrameNanos(
         onFrame: (Long) -> R
-    ): R = suspendCoroutine { continuation ->
+    ): R = suspendCancellableCoroutine { continuation ->
         window.requestAnimationFrame {
             val duration = it.toDuration(DurationUnit.MILLISECONDS)
             val result = onFrame(duration.inWholeNanoseconds)

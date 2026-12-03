@@ -109,7 +109,7 @@ internal class BackendProcessor(
         return emptyList()
     }
 
-    private inner class ApiStreamVisitor(private val apiStreamType: KSType) : KSVisitorVoid() {
+    private inner class ApiStreamVisitor(private val apiStreamType: KSType) : KSVisitorVoid(apiFeatures) {
         override fun visitPropertyDeclaration(property: KSPropertyDeclaration, data: Unit) {
             if (!apiStreamType.isAssignableFrom(property.type.resolve())) return
 

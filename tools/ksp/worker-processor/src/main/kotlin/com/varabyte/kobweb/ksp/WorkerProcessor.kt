@@ -291,7 +291,7 @@ class WorkerProcessor(
     private inner class WorkerFactoryVisitor(
         workerFactoryClass: KSClassDeclaration,
         private val resolver: Resolver,
-    ) : KSVisitorVoid() {
+    ) : KSVisitorVoid(apiFeatures) {
         private val _workerStrategies = mutableListOf<WorkerFactoryInfo>()
         val workerStrategies: List<WorkerFactoryInfo> = _workerStrategies
 

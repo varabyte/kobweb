@@ -4,6 +4,7 @@ import com.varabyte.kobweb.gradle.core.extensions.KOBWEB_CONFIGURE_YARN_PLUGIN
 import com.varabyte.kobweb.gradle.core.extensions.KobwebBlock
 import com.varabyte.kobweb.gradle.core.extensions.YarnLockChangedStrategy
 import com.varabyte.kobweb.gradle.core.extensions.createYarnBlock
+import com.varabyte.kobweb.gradle.core.kmp.buildTargets
 import com.varabyte.kobweb.gradle.core.tasks.KobwebGenerateModuleMetadataTask
 import com.varabyte.kobweb.gradle.core.util.KOBWEB_CONFIGURE_COMPOSE_COMPILER
 import com.varabyte.kobweb.gradle.core.util.configureComposeCompiler
@@ -13,6 +14,7 @@ import org.gradle.api.configuration.BuildFeatures
 import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.create
 import org.gradle.kotlin.dsl.withType
+import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnLockMismatchReport
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension
@@ -43,15 +45,15 @@ class KobwebCorePlugin @Inject constructor(private val buildFeatures: BuildFeatu
         if (shouldConfigureYarnPlugin && !buildFeatures.isolatedProjects.active.get()) {
             rootProject.plugins.withType<YarnPlugin>().configureEach {
                 rootProject.extensions.configure<YarnRootExtension> {
-                    yarnLockMismatchReport = when (yarnBlock.lockChangedStrategy.get()) {
+                    val strategy = yarnBlock.lockChangedStrategy.get()
+                    val mismatchReport = when (strategy) {
                         is YarnLockChangedStrategy.Fail -> YarnLockMismatchReport.FAIL
                         else -> YarnLockMismatchReport.WARNING
                     }
 
-                    yarnLockAutoReplace = yarnBlock.lockChangedStrategy.get() == YarnLockChangedStrategy.Regenerate
-                    reportNewYarnLock =
-                        (yarnBlock.lockChangedStrategy.get() as? YarnLockChangedStrategy.Fail)?.rejectCreatingNewLock
-                            ?: false
+                    yarnLockMismatchReportProperty.set(mismatchReport)
+                    yarnLockAutoReplaceProperty.set(strategy == YarnLockChangedStrategy.Regenerate)
+                    reportNewYarnLockProperty.set((strategy as? YarnLockChangedStrategy.Fail)?.rejectCreatingNewLock ?: false)
                 }
             }
         }
@@ -64,6 +66,14 @@ class KobwebCorePlugin @Inject constructor(private val buildFeatures: BuildFeatu
 
         if (project.providers.gradleProperty(KOBWEB_CONFIGURE_COMPOSE_COMPILER).getOrElse("true").toBoolean()) {
             project.configureComposeCompiler()
+        }
+
+        project.pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
+            project.buildTargets.withType<KotlinJsIrTarget>().configureEach {
+                // Kotlin defaults to an older JS target for compatibility with ancient browsers, but every browser that
+                // Kobweb supports handles ES2020. Users can still override this in their `js { }` block.
+                compilerOptions.target.convention("es2020")
+            }
         }
     }
 }

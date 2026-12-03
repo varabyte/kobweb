@@ -73,6 +73,8 @@ class KspFixture : TestRule {
                 javaSourceRoots = emptyList()
                 javaOutputDir = rootDir.resolve("out/java")
                 jvmTarget = "11"
+                // Even stdlib types like `AnnotationTarget` extend JDK types such as `java.io.Serializable`
+                jdkHome = File(System.getProperty("java.home"))
             }.build()
         }
     }

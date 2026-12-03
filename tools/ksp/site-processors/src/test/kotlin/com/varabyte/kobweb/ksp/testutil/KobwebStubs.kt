@@ -5,6 +5,9 @@ package com.varabyte.kobweb.ksp.testutil
  *
  * The processors find annotations by fully qualified name, so a stub in the right package works just like the real
  * thing, without needing the real (JS) libraries on the classpath.
+ *
+ * Each stub annotation copies its real counterpart's `@Target`, since the compiler reports an annotation used on the
+ * wrong target as an error, which would show up in the test results.
  */
 object KobwebStubs {
     val frontend = mapOf(
@@ -13,6 +16,12 @@ object KobwebStubs {
             """
             package androidx.compose.runtime
 
+            @Target(
+                AnnotationTarget.FUNCTION,
+                AnnotationTarget.TYPE,
+                AnnotationTarget.TYPE_PARAMETER,
+                AnnotationTarget.PROPERTY_GETTER,
+            )
             annotation class Composable
         """.trimIndent(),
         "com/varabyte/kobweb/core/App.kt" to
@@ -20,6 +29,7 @@ object KobwebStubs {
             """
             package com.varabyte.kobweb.core
 
+            @Target(AnnotationTarget.FUNCTION)
             annotation class App
         """.trimIndent(),
         "com/varabyte/kobweb/core/PackageMapping.kt" to
@@ -27,6 +37,7 @@ object KobwebStubs {
             """
             package com.varabyte.kobweb.core
 
+            @Target(AnnotationTarget.FILE)
             annotation class PackageMapping(val value: String)
         """.trimIndent(),
         "com/varabyte/kobweb/core/Page.kt" to
@@ -34,6 +45,7 @@ object KobwebStubs {
             """
             package com.varabyte.kobweb.core
 
+            @Target(AnnotationTarget.FUNCTION)
             annotation class Page(val routeOverride: String = "")
         """.trimIndent(),
         "com/varabyte/kobweb/core/PageContext.kt" to
@@ -48,6 +60,7 @@ object KobwebStubs {
             """
             package com.varabyte.kobweb.core.init
 
+            @Target(AnnotationTarget.FUNCTION)
             annotation class InitKobweb
 
             class InitKobwebContext
@@ -57,6 +70,7 @@ object KobwebStubs {
             """
             package com.varabyte.kobweb.core.init
 
+            @Target(AnnotationTarget.FUNCTION)
             annotation class InitRoute
 
             class InitRouteContext
@@ -66,6 +80,7 @@ object KobwebStubs {
             """
             package com.varabyte.kobweb.core.layout
 
+            @Target(AnnotationTarget.FUNCTION, AnnotationTarget.FILE)
             annotation class Layout(val fqn: String = "")
         """.trimIndent(),
         "com/varabyte/kobweb/core/layout/NoLayout.kt" to
@@ -73,6 +88,7 @@ object KobwebStubs {
             """
             package com.varabyte.kobweb.core.layout
 
+            @Target(AnnotationTarget.FUNCTION)
             annotation class NoLayout
         """.trimIndent(),
         "com/varabyte/kobweb/silk/init/InitSilk.kt" to
@@ -80,6 +96,7 @@ object KobwebStubs {
             """
             package com.varabyte.kobweb.silk.init
 
+            @Target(AnnotationTarget.FUNCTION)
             annotation class InitSilk
 
             class InitSilkContext
@@ -89,6 +106,7 @@ object KobwebStubs {
             """
             package com.varabyte.kobweb.silk.style
 
+            @Target(AnnotationTarget.CLASS, AnnotationTarget.PROPERTY)
             annotation class CssLayer(val name: String)
         """.trimIndent(),
         "com/varabyte/kobweb/silk/style/CssName.kt" to
@@ -96,8 +114,10 @@ object KobwebStubs {
             """
             package com.varabyte.kobweb.silk.style
 
+            @Target(AnnotationTarget.CLASS, AnnotationTarget.PROPERTY)
             annotation class CssName(val name: String)
 
+            @Target(AnnotationTarget.CLASS, AnnotationTarget.PROPERTY)
             annotation class CssPrefix(val prefix: String)
         """.trimIndent(),
         "com/varabyte/kobweb/silk/style/CssStyle.kt" to
@@ -141,6 +161,7 @@ object KobwebStubs {
             """
             package com.varabyte.kobweb.api
 
+            @Target(AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY)
             annotation class Api(val routeOverride: String = "")
         """.trimIndent(),
         "com/varabyte/kobweb/api/ApiContext.kt" to
@@ -155,6 +176,7 @@ object KobwebStubs {
             """
             package com.varabyte.kobweb.api
 
+            @Target(AnnotationTarget.FILE)
             annotation class PackageMapping(val value: String)
         """.trimIndent(),
         "com/varabyte/kobweb/api/http/Response.kt" to
@@ -169,6 +191,7 @@ object KobwebStubs {
             """
             package com.varabyte.kobweb.api.init
 
+            @Target(AnnotationTarget.FUNCTION)
             annotation class InitApi
 
             class InitApiContext
@@ -178,6 +201,7 @@ object KobwebStubs {
             """
             package com.varabyte.kobweb.api.intercept
 
+            @Target(AnnotationTarget.FUNCTION)
             annotation class ApiInterceptor
 
             class ApiInterceptorContext
