@@ -137,7 +137,13 @@ class ComposeTestScope : CoroutineScope by MainScope() {
  */
 fun runComposeTest(block: suspend ComposeTestScope.() -> Unit): Promise<Any> {
     val scope = ComposeTestScope()
-    return scope.promise { block(scope) }
+    return scope.promise {
+        try {
+            block(scope)
+        } finally {
+            scope.root.remove()
+        }
+    }
 }
 
 private object MutationObserverOptions : MutationObserverInit {
