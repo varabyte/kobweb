@@ -45,15 +45,19 @@ class KobwebCorePlugin @Inject constructor(private val buildFeatures: BuildFeatu
         if (shouldConfigureYarnPlugin && !buildFeatures.isolatedProjects.active.get()) {
             rootProject.plugins.withType<YarnPlugin>().configureEach {
                 rootProject.extensions.configure<YarnRootExtension> {
-                    val strategy = yarnBlock.lockChangedStrategy.get()
-                    val mismatchReport = when (strategy) {
-                        is YarnLockChangedStrategy.Fail -> YarnLockMismatchReport.FAIL
-                        else -> YarnLockMismatchReport.WARNING
+                    val strategy = yarnBlock.lockChangedStrategy
+                    val mismatchReport = strategy.map {
+                        when (it) {
+                            is YarnLockChangedStrategy.Fail -> YarnLockMismatchReport.FAIL
+                            else -> YarnLockMismatchReport.WARNING
+                        }
                     }
 
                     yarnLockMismatchReportProperty.set(mismatchReport)
-                    yarnLockAutoReplaceProperty.set(strategy == YarnLockChangedStrategy.Regenerate)
-                    reportNewYarnLockProperty.set((strategy as? YarnLockChangedStrategy.Fail)?.rejectCreatingNewLock ?: false)
+                    yarnLockAutoReplaceProperty.set(strategy.map { it == YarnLockChangedStrategy.Regenerate })
+                    reportNewYarnLockProperty.set(strategy.map {
+                        (it as? YarnLockChangedStrategy.Fail)?.rejectCreatingNewLock ?: false
+                    })
                 }
             }
         }
