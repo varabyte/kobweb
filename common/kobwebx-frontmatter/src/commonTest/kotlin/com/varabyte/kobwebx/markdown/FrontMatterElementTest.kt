@@ -1,8 +1,8 @@
 package com.varabyte.kobwebx.markdown
 
 import com.varabyte.kobwebx.frontmatter.FrontMatterElement
-import com.varabyte.truthish.assertThat
-import com.varabyte.truthish.assertThrows
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import kotlin.test.Test
 
 class FrontMatterElementTest {

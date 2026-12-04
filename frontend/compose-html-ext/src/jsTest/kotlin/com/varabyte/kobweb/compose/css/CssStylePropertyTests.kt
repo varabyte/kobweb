@@ -4,9 +4,8 @@ import com.varabyte.kobweb.compose.css.functions.CSSUrl
 import com.varabyte.kobweb.compose.css.functions.blur
 import com.varabyte.kobweb.compose.css.functions.brightness
 import com.varabyte.kobweb.compose.css.functions.linearGradient
-import com.varabyte.truthish.assertThat
-import com.varabyte.truthish.assertThrows
-import com.varabyte.truthish.assertWithMessage
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import org.jetbrains.compose.web.css.*
 import org.jetbrains.compose.web.css.keywords.auto
 import kotlin.test.Test

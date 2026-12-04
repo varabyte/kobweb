@@ -1,8 +1,7 @@
 package com.varabyte.kobweb.navigation
 
-import com.varabyte.truthish.assertAll
-import com.varabyte.truthish.assertThat
-import com.varabyte.truthish.assertThrows
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import kotlin.test.Test
 
 class RouteTreeTest {

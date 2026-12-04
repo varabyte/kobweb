@@ -1,6 +1,7 @@
 package com.varabyte.kobweb.ksp.common
 
-import com.varabyte.truthish.assertThat
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import org.junit.Test
 
 class RouteOverrideTest {

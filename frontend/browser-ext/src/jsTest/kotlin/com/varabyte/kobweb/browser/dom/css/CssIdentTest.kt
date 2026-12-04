@@ -1,6 +1,7 @@
 package com.varabyte.kobweb.browser.dom.css
 
-import com.varabyte.truthish.assertAll
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import kotlin.test.Test
 
 class CssIdentTest {

@@ -24,7 +24,8 @@ import com.varabyte.kobweb.silk.theme._SilkTheme
 import com.varabyte.kobweb.silk.theme.colors.ColorMode
 import com.varabyte.kobweb.silk.theme.name
 import com.varabyte.kobweb.test.compose.callComposable
-import com.varabyte.truthish.assertThat
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import org.jetbrains.compose.web.css.*
 import kotlin.test.AfterTest
 import kotlin.test.Test

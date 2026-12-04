@@ -14,8 +14,8 @@ import com.varabyte.kobweb.common.data.DataSize.Companion.mb
 import com.varabyte.kobweb.common.data.DataSize.Companion.mebibytes
 import com.varabyte.kobweb.common.data.DataSize.Companion.megabytes
 import com.varabyte.kobweb.common.data.DataSize.Companion.mib
-import com.varabyte.truthish.assertThat
-import com.varabyte.truthish.assertWithMessage
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Test

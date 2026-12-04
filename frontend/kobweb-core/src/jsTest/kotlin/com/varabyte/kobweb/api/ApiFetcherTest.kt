@@ -1,7 +1,7 @@
 package com.varabyte.kobweb.api
 
-import com.varabyte.truthish.assertThat
-import com.varabyte.truthish.assertThrows
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import kotlinx.browser.window
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test

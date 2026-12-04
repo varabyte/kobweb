@@ -3,7 +3,8 @@
 package com.varabyte.kobwebx.gradle.markdown.util
 
 import com.varabyte.kobwebx.frontmatter.FrontMatterElement
-import com.varabyte.truthish.assertThat
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import org.junit.Test
 import java.io.File
 

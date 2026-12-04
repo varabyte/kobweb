@@ -2,7 +2,8 @@ package com.varabyte.kobweb.compose.foundation.layout
 
 import com.varabyte.kobweb.compose.style.toClassNames
 import com.varabyte.kobweb.compose.ui.Alignment
-import com.varabyte.truthish.assertThat
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import org.jetbrains.compose.web.css.*
 import kotlin.test.Test
 
@@ -32,13 +33,12 @@ class ArrangementTest {
         assertThat(vertSpacedBy10Bottom).isEqualTo(Arrangement.spacedBy(10.px, Alignment.Bottom))
         assertThat(vertSpacedBy20Bottom).isEqualTo(Arrangement.spacedBy(20.px, Alignment.Bottom))
 
-        assertThat(spacedBy10).isNotEqualTo(spacedBy20)
-        assertThat(spacedBy10).isNotEqualTo(horizSpacedBy10Start)
-        assertThat(spacedBy10).isNotEqualTo(vertSpacedBy10Top)
+        assertThat(spacedBy20).isNotEqualTo(spacedBy10)
+        assertThat(horizSpacedBy10Start).isNotEqualTo(spacedBy10)
+        assertThat(vertSpacedBy10Top).isNotEqualTo(spacedBy10)
 
-        assertThat(horizSpacedBy10Start).isNotEqualTo(horizSpacedBy20Start)
-        assertThat(horizSpacedBy10Start).isNotEqualTo(horizSpacedBy10End)
-        assertThat(horizSpacedBy10Start).isNotEqualTo(vertSpacedBy10Top)
+        assertThat(horizSpacedBy20Start).isNotEqualTo(horizSpacedBy10Start)
+        assertThat(horizSpacedBy10End).isNotEqualTo(horizSpacedBy10Start)
     }
 
     @Test

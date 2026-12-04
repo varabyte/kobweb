@@ -6,7 +6,8 @@ import com.varabyte.kobwebx.gradle.markdown.report.MarkdownLocation
 import com.varabyte.kobwebx.gradle.markdown.report.MarkdownReporter
 import com.varabyte.kobwebx.gradle.markdown.report.toRelativeString
 import com.varabyte.kobwebx.gradle.markdown.util.NodeCache
-import com.varabyte.truthish.assertThat
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import org.gradle.kotlin.dsl.newInstance
 import org.gradle.testfixtures.ProjectBuilder
 import org.intellij.lang.annotations.Language

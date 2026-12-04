@@ -2,8 +2,8 @@ package com.varabyte.kobweb.project.conf
 
 import com.charleskorn.kaml.Yaml
 import com.varabyte.kobweb.common.yaml.nonStrictDefault
-import com.varabyte.truthish.assertThat
-import com.varabyte.truthish.assertThrows
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import org.junit.Test
 
 class KobwebConfTest {

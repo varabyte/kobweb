@@ -5,8 +5,8 @@ package com.varabyte.kobwebx.gradle.markdown.handlers
 import com.varabyte.kobwebx.gradle.markdown.MarkdownRenderFixture
 import com.varabyte.kobwebx.gradle.markdown.TRIPLE_QUOTE
 import com.varabyte.kobwebx.gradle.markdown.assertContainsKotlin
-import com.varabyte.truthish.assertThat
-import com.varabyte.truthish.assertThrows
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import org.junit.Rule
 import org.junit.Test
 

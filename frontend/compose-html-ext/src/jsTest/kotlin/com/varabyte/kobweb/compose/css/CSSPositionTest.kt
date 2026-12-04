@@ -1,7 +1,7 @@
 package com.varabyte.kobweb.compose.css
 
-import com.varabyte.truthish.assertThat
-import com.varabyte.truthish.assertWithMessage
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import org.jetbrains.compose.web.css.em
 import org.jetbrains.compose.web.css.percent
 import org.jetbrains.compose.web.css.px

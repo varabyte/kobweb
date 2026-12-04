@@ -1,7 +1,8 @@
 package com.varabyte.kobweb.api.io
 
 import com.varabyte.kobweb.api.http.io.parseCharsetFromContentType
-import com.varabyte.truthish.assertThat
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import kotlin.test.Test
 
 class CharsetTest {

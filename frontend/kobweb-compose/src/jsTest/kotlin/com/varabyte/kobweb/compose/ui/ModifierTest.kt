@@ -1,7 +1,8 @@
 package com.varabyte.kobweb.compose.ui
 
 import com.varabyte.kobweb.compose.ui.modifiers.*
-import com.varabyte.truthish.assertThat
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import org.jetbrains.compose.web.css.*
 import kotlin.test.Test
 

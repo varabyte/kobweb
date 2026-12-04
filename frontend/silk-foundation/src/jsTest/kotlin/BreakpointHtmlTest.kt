@@ -21,7 +21,8 @@ import com.varabyte.kobweb.silk.theme.colors.ColorMode
 import com.varabyte.kobweb.silk.theme.colors.cssClass
 import com.varabyte.kobweb.test.compose.computedStyle
 import com.varabyte.kobweb.test.compose.runComposeTest
-import com.varabyte.truthish.assertThat
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import kotlinx.browser.window
 import kotlinx.dom.addClass
 import org.jetbrains.compose.web.attributes.AttrsScope

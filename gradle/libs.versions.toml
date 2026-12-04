@@ -19,7 +19,7 @@ ktor = "3.5.0"
 logback = "1.5.37"
 playwright = "1.61.0"
 shadow = "9.4.3"
-truthish = "1.0.4"
+truthish = "2.0.1"
 vanniktech-publish = "0.37.0"
 
 [libraries]

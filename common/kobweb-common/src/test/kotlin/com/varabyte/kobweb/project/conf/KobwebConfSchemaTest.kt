@@ -3,7 +3,8 @@ package com.varabyte.kobweb.project.conf
 import com.charleskorn.kaml.Yaml
 import com.varabyte.kobweb.common.data.DataSize
 import com.varabyte.kobweb.common.yaml.nonStrictDefault
-import com.varabyte.truthish.assertWithMessage
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.SerialKind

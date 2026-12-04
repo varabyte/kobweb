@@ -1,7 +1,7 @@
 package com.varabyte.kobweb.silk.style.layer
 
-import com.varabyte.truthish.assertThat
-import com.varabyte.truthish.assertThrows
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import kotlin.test.Test
 
 class LayerListBuilderTest {

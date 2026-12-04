@@ -8,8 +8,8 @@ import com.varabyte.kobweb.silk.testutils.flattenCssRules
 import com.varabyte.kobweb.silk.theme.ImmutableSilkTheme
 import com.varabyte.kobweb.silk.theme.MutableSilkTheme
 import com.varabyte.kobweb.silk.theme._SilkTheme
-import com.varabyte.truthish.assertThat
-import com.varabyte.truthish.assertThrows
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import org.jetbrains.compose.web.css.*
 import kotlin.test.AfterTest
 import kotlin.test.Test

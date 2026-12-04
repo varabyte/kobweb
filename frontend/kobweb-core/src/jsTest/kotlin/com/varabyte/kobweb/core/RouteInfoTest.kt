@@ -1,7 +1,8 @@
 package com.varabyte.kobweb.core
 
 import com.varabyte.kobweb.navigation.Route
-import com.varabyte.truthish.assertThat
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import kotlin.test.Test
 
 class RouteInfoTest {

@@ -2,8 +2,8 @@
 
 package com.varabyte.kobweb.icons.codegen.lucide
 
-import com.varabyte.truthish.assertThat
-import com.varabyte.truthish.assertThrows
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import org.junit.Test
 import java.io.File
 import kotlin.io.path.createTempDirectory

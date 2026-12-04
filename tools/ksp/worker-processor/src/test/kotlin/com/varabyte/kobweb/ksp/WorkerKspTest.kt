@@ -5,7 +5,8 @@ package com.varabyte.kobweb.ksp
 import com.varabyte.kobweb.ksp.testutil.KspFixture
 import com.varabyte.kobweb.ksp.testutil.WorkerKspOptions
 import com.varabyte.kobweb.ksp.testutil.runWorker
-import com.varabyte.truthish.assertThat
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import org.junit.Rule
 import org.junit.Test
 

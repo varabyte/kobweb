@@ -1,6 +1,7 @@
 package com.varabyte.kobweb.icons.codegen.fetch
 
-import com.varabyte.truthish.assertThat
+import com.varabyte.truthish.*
+import com.varabyte.truthish.assertions.*
 import org.junit.Test
 
 class GitHubRepoTest {
