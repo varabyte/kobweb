@@ -30,6 +30,10 @@ import com.varabyte.kobweb.gradle.application.tasks.KobwebStartTask
 import com.varabyte.kobweb.gradle.application.tasks.KobwebStopTask
 import com.varabyte.kobweb.gradle.application.tasks.KobwebUnpackServerJarTask
 import com.varabyte.kobweb.gradle.core.KobwebCorePlugin
+import com.varabyte.kobweb.gradle.core.bundler.KobwebBundler
+import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlerContext
+import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlerResolver
+import com.varabyte.kobweb.gradle.core.bundler.WebpackBundlers
 import com.varabyte.kobweb.gradle.core.extensions.kobwebBlock
 import com.varabyte.kobweb.gradle.core.kmp.JsTarget
 import com.varabyte.kobweb.gradle.core.kmp.JvmTarget
@@ -371,16 +375,40 @@ class KobwebApplicationPlugin @Inject constructor(
                 .matching { it.name == jsTarget.compileProductionExecutableKotlin }
                 .configureEach { mustRunAfter(kobwebStartTask) }
 
+            // Kobweb applications expect bundlers to output their script file to
+            // `build/kobweb/bundle/{dev,prod}/<name>.js` (where `<name>` is the JS target's module name). This choice
+            // was made so that switching bundlers never requires a conf.yaml change.
+            //
+            // Before bundlers were pluggable, conf.yaml pointed at KGP's own webpack folder
+            // (`build/kotlin-webpack/...`), and nearly every existing project still does. So when conf.yaml has such a
+            // legacy path and the site still uses webpack, use that path, which is webpack's own output, unchanged.
+            val moduleName = outputModuleName
+            fun KobwebBundlerResolver.resolveBundler(env: ServerEnvironment): KobwebBundler {
+                val (webpackResolver, scriptPath) = when (env) {
+                    ServerEnvironment.DEV -> WebpackBundlers.dev to kobwebConf.server.files.dev.script
+                    ServerEnvironment.PROD -> WebpackBundlers.prod to kobwebConf.server.files.prod.script
+                }
+                // We spot a legacy path with a webpack substring as a heuristic. It should be good enough and avoids us
+                // attempting to duplicate a full path that comes from KGP.
+                val outputFile = if (this === webpackResolver && "webpack" in scriptPath) {
+                    project.provider { project.layout.projectDirectory.file(scriptPath) }
+                } else {
+                    val bundleDirName = env.name.lowercase()
+                    project.layout.buildDirectory.file(moduleName.map { "kobweb/bundle/$bundleDirName/$it.js" })
+                }
+                return this.resolve(KobwebBundlerContext(project, outputFile))
+            }
+
             // Lifecycle tasks, which guarantee that the configured bundler has produced the site's script
             val kobwebDevelopmentBundleTask = project.tasks.register("kobwebDevelopmentBundle") {
                 group = "kobweb"
                 description = "Bundles this site's JS for development, using the configured bundler"
-                dependsOn(appBlock.bundlersBlock.dev.map { it.resolve(project).task })
+                dependsOn(appBlock.bundlersBlock.dev.map { it.resolveBundler(ServerEnvironment.DEV).task })
             }
             val kobwebProductionBundleTask = project.tasks.register("kobwebProductionBundle") {
                 group = "kobweb"
                 description = "Bundles this site's JS for production, using the configured bundler"
-                dependsOn(appBlock.bundlersBlock.prod.map { it.resolve(project).task })
+                dependsOn(appBlock.bundlersBlock.prod.map { it.resolveBundler(ServerEnvironment.PROD).task })
             }
 
             kobwebStartTask.configure {

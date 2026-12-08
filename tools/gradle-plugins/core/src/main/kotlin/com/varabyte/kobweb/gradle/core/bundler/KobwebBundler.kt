@@ -1,6 +1,8 @@
 package com.varabyte.kobweb.gradle.core.bundler
 
 import org.gradle.api.Project
+import org.gradle.api.file.RegularFile
+import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.TaskProvider
 
 /**
@@ -18,13 +20,24 @@ class KobwebBundler(
 )
 
 /**
+ * What Kobweb asks of a bundler when resolving it.
+ *
+ * @property project The project whose JS is being bundled.
+ * @property outputFile Where the bundler's task should write the bundled script. The user may see an error if the
+ *   bundler ignores this path.
+ */
+class KobwebBundlerContext(
+    val project: Project,
+    val outputFile: Provider<RegularFile>,
+)
+
+/**
  * A recipe for creating a [KobwebBundler] for a project.
  *
- * Implementations should be stateless, so they can be shared globally (e.g. [WebpackBundlers.dev]) and resolved
- * lazily, once Kobweb needs the bundler's tasks.
+ * Implementations should be stateless, so they can be shared globally.
  */
 fun interface KobwebBundlerResolver {
-    fun resolve(project: Project): KobwebBundler
+    fun resolve(context: KobwebBundlerContext): KobwebBundler
 }
 
 /** A bundler that can produce both development and production output, e.g. [WebpackBundlers]. */
