@@ -39,7 +39,7 @@ gradlePlugin {
             id = "com.varabyte.kobwebx.markdown"
             displayName = "Kobwebx Markdown Plugin"
             description = "Adds markdown support to a Kobweb project."
-            implementationClass = "com.varabyte.kobwebx.gradle.markdown.KobwebxMarkdownPlugin"
+            implementationClass = "com.varabyte.kobwebx.gradle.markdown.KobwebMarkdownPlugin"
 
             kobwebPublication {
                 artifactName.set(this@create.displayName)

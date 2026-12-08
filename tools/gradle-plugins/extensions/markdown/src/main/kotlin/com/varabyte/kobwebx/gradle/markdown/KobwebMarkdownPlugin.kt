@@ -19,8 +19,8 @@ import org.gradle.kotlin.dsl.register
 import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
 
-@Suppress("unused") // KobwebApplicationPlugin is found by Gradle via reflection
-class KobwebxMarkdownPlugin : Plugin<Project> {
+@Suppress("unused") // Found by Gradle via reflection
+class KobwebMarkdownPlugin : Plugin<Project> {
     override fun apply(project: Project) {
         val kobwebBlock = project.extensions.findByName("kobweb") as? KobwebBlock
             ?: throw GradleException("The Gradle markdown plugin should only be applied AFTER com.varabyte.kobweb.application OR com.varabyte.kobweb.library plugins.")
@@ -40,10 +40,10 @@ class KobwebxMarkdownPlugin : Plugin<Project> {
         }
 
         val processTask = project.tasks
-            .register<ProcessMarkdownTask>("kobwebxMarkdownProcess", markdownBlock)
+            .register<ProcessMarkdownTask>("kobwebMarkdownProcess", markdownBlock)
 
         val convertTask = project.tasks
-            .register<ConvertMarkdownTask>("kobwebxMarkdownConvert", markdownBlock)
+            .register<ConvertMarkdownTask>("kobwebMarkdownConvert", markdownBlock)
 
         project.buildTargets.withType<KotlinJsIrTarget>().configureEach {
             val jsTarget = JsTarget(this)

@@ -19,7 +19,7 @@ import org.gradle.api.tasks.Input
  * This block will be nested under [MarkdownBlock], e.g.
  *
  * ```
- * kobwebx {
+ * kobweb {
  *   markdown {
  *     features { ... }
  *   }
