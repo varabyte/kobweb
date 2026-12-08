@@ -5,6 +5,9 @@ package com.varabyte.kobweb.gradle.application.extensions
 import com.varabyte.kobweb.common.navigation.BasePath
 import com.varabyte.kobweb.common.text.prefixIfNot
 import com.varabyte.kobweb.gradle.application.Browser
+import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlerResolver
+import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlers
+import com.varabyte.kobweb.gradle.core.bundler.WebpackBundlers
 import com.varabyte.kobweb.gradle.core.extensions.KobwebBlock
 import com.varabyte.kobweb.gradle.core.util.HtmlUtil
 import com.varabyte.kobweb.project.KobwebFolder
@@ -12,6 +15,8 @@ import com.varabyte.kobweb.project.conf.KobwebConf
 import kotlinx.html.HEAD
 import kotlinx.html.link
 import kotlinx.html.meta
+import org.gradle.api.Action
+import org.gradle.api.model.ObjectFactory
 import org.gradle.api.plugins.ExtensionAware
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.provider.MapProperty
@@ -707,7 +712,52 @@ abstract class AppBlock @Inject constructor(
     @get:Input
     abstract val cssPrefix: Property<String>
 
+    /**
+     * A sub-block for choosing the development and production bundlers separately.
+     *
+     * Each defaults to the matching half of [AppBlock.bundlers].
+     */
+    abstract class BundlersBlock @Inject constructor(bundlers: Provider<KobwebBundlers>) {
+        @get:Internal
+        abstract val dev: Property<KobwebBundlerResolver>
+
+        @get:Internal
+        abstract val prod: Property<KobwebBundlerResolver>
+
+        init {
+            dev.convention(bundlers.map { it.dev })
+            prod.convention(bundlers.map { it.prod })
+        }
+    }
+
+    /**
+     * The bundlers that produce this site's final JS script.
+     *
+     * This defaults to [WebpackBundlers], the bundler the Kotlin Gradle Plugin has always used.
+     *
+     * See the `bundlers { }` function to choose development and production bundlers separately.
+     */
+    @get:Internal
+    abstract val bundlers: Property<KobwebBundlers>
+
+    @get:Inject
+    protected abstract val objects: ObjectFactory
+
+    @get:Internal
+    internal val bundlersBlock: BundlersBlock = objects.newInstance(BundlersBlock::class.java, bundlers)
+
+    /**
+     * Chooses the development and production bundlers separately, since one bundler may rebuild faster during
+     * development while another produces a smaller production script.
+     *
+     * ```
+     * bundlers { dev = EsbuildBundlers.dev; prod = WebpackBundlers.prod }
+     * ```
+     */
+    fun bundlers(configure: Action<BundlersBlock>) = configure.execute(bundlersBlock)
+
     init {
+        bundlers.convention(WebpackBundlers)
         globals = mapOf("title" to conf.site.title)
         cleanUrls.convention(true)
         genDir.convention(baseGenDir.map { "$it/app" })

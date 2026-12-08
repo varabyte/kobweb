@@ -371,12 +371,23 @@ class KobwebApplicationPlugin @Inject constructor(
                 .matching { it.name == jsTarget.compileProductionExecutableKotlin }
                 .configureEach { mustRunAfter(kobwebStartTask) }
 
+            // Lifecycle tasks, which guarantee that the configured bundler has produced the site's script
+            val kobwebDevelopmentBundleTask = project.tasks.register("kobwebDevelopmentBundle") {
+                group = "kobweb"
+                description = "Bundles this site's JS for development, using the configured bundler"
+                dependsOn(appBlock.bundlersBlock.dev.map { it.resolve(project).task })
+            }
+            val kobwebProductionBundleTask = project.tasks.register("kobwebProductionBundle") {
+                group = "kobweb"
+                description = "Bundles this site's JS for production, using the configured bundler"
+                dependsOn(appBlock.bundlersBlock.prod.map { it.resolve(project).task })
+            }
+
             kobwebStartTask.configure {
                 // PROD env uses files copied over into a site folder by the export task, so it doesn't need to trigger
                 // much.
                 if (env == ServerEnvironment.DEV) {
-                    val webpackTask = project.tasks.named(jsTarget.browserDevelopmentWebpack)
-                    dependsOn(webpackTask)
+                    dependsOn(kobwebDevelopmentBundleTask)
                 }
             }
 
@@ -399,7 +410,7 @@ class KobwebApplicationPlugin @Inject constructor(
                 dependsOn(kobwebCleanSiteTask)
                 dependsOn(kobwebCreateServerScriptsTask)
                 dependsOn(kobwebStartTask)
-                project.tasks.namedOrNull(jsTarget.browserProductionWebpack)?.let { dependsOn(it) }
+                dependsOn(kobwebProductionBundleTask)
             }
 
             kobwebListRoutesTask.configure {
