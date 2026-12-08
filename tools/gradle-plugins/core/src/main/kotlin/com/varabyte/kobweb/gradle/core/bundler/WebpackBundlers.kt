@@ -23,7 +23,9 @@ private fun KobwebBundlerContext.toWebpackBundler(webpackTaskName: String): Kobw
     val webpackScript = webpackTask.flatMap { it.outputDirectory.file(it.mainOutputFileName) }
 
     // If the webpack task already writes to where the output should be, then no followup copy is needed.
-    if (webpackScript.get().asFile == outputFile.get().asFile) return KobwebBundler("webpack", webpackTask)
+    if (webpackScript.get().asFile == outputFile.get().asFile) {
+        return KobwebBundler("webpack", ScriptType.CLASSIC, webpackTask)
+    }
 
     val copyTaskName = "kobwebCopy${webpackTaskName.replaceFirstChar { it.uppercase() }}Output"
     val copyTask = if (copyTaskName in project.tasks.names) {
@@ -41,5 +43,5 @@ private fun KobwebBundlerContext.toWebpackBundler(webpackTaskName: String): Kobw
             into(outputFile.map { it.asFile.parentFile })
         }
     }
-    return KobwebBundler("webpack", copyTask)
+    return KobwebBundler("webpack", ScriptType.CLASSIC, copyTask)
 }

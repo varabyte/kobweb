@@ -437,6 +437,14 @@ class KobwebApplicationPlugin @Inject constructor(
                 appBlock.bundlersBlock.prod,
             )
 
+            kobwebGenSiteIndexTask.configure {
+                // Kobweb works by always using the dev bundler to create the page in the first place. If the prod
+                // bundler ends up disagreeing on the script type (which could happen if using different bundler types
+                // for dev and for prod), then the export step will fix the discrepancy after taking a snapshot.
+                // TODO: The export logic is not written yet, just planned. Remove this todo once it is done.
+                scriptType = appBlock.bundlersBlock.dev.map { it.resolveBundler(ServerEnvironment.DEV).scriptType }
+            }
+
             kobwebStartTask.configure {
                 // PROD env uses files copied over into a site folder by the export task, so it doesn't need to trigger
                 // much.

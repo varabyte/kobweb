@@ -5,6 +5,7 @@ package com.varabyte.kobweb.gradle.application.extensions
 import com.varabyte.kobweb.common.navigation.BasePath
 import com.varabyte.kobweb.common.text.prefixIfNot
 import com.varabyte.kobweb.gradle.application.Browser
+import com.varabyte.kobweb.gradle.core.bundler.KobwebBundler
 import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlerResolver
 import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlers
 import com.varabyte.kobweb.gradle.core.bundler.WebpackBundlers
@@ -250,18 +251,19 @@ abstract class AppBlock @Inject constructor(
          * <script src="/yourapp.js"></script>
          * ```
          *
-         * However, if you need to add attributes to it, you can do so here. For example, if you need to add a `type`
-         * attribute, you can do so like this:
-         *
+         * However, if you need to add attributes to it, you can do so here. For example:
          * ```
-         * scriptAttributes.put("type", "module")
+         * scriptAttributes.put("crossorigin", "anonymous")
          * ```
          *
          * which would generate:
          *
          * ```
-         * <script src="/yourapp.js" type="module"></script>
+         * <script src="/yourapp.js" crossorigin="anonymous"></script>
          * ```
+         *
+         * IMPORTANT: If the [KobwebBundler] you use produces an ES module, Kobweb adds `type="module"` for you. In
+         * fact, in that case, if you specify a different type here explicitly, the build will fail.
          */
         @get:Input
         abstract val scriptAttributes: MapProperty<String, String>

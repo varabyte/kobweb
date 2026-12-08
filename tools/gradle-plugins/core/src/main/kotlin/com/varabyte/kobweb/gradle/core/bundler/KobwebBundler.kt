@@ -16,8 +16,22 @@ import org.gradle.api.tasks.TaskProvider
  */
 class KobwebBundler(
     val name: String,
+    val scriptType: ScriptType,
     val task: TaskProvider<*>,
 )
+
+/**
+ * How a browser loads a script, i.e. the `type` of its `<script>` tag.
+ *
+ * See also: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/script/type
+ */
+enum class ScriptType {
+    /** A plain script, loaded with no `type` attribute. */
+    CLASSIC,
+
+    /** An ES module, loaded with `type="module"`. */
+    MODULE,
+}
 
 /**
  * What Kobweb asks of a bundler when resolving it.
