@@ -417,18 +417,7 @@ abstract class KobwebExportTask @Inject constructor(
                 }
         }
 
-        val scriptFileStr = confInputs.script
-        val scriptFile = projectLayout.projectDirectory.file(scriptFileStr).asFile
-        if (!scriptFile.exists()) {
-            throw GradleException(
-                "e: Your .kobweb/conf.yaml prod script (\"$scriptFileStr\") could not be found. This must be fixed before exporting. Perhaps search your build/ directory for \"${
-                    scriptFileStr.substringAfterLast(
-                        '/'
-                    )
-                }\" to find the right path."
-            )
-        }
-
+        val scriptFile = projectLayout.projectDirectory.file(confInputs.script).asFile
         run {
             val destFile = systemRoot.resolve(scriptFile.name)
             scriptFile.copyTo(destFile, overwrite = true)

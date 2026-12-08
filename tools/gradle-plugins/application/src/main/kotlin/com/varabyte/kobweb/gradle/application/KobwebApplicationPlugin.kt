@@ -29,6 +29,8 @@ import com.varabyte.kobweb.gradle.application.tasks.KobwebListRoutesTask
 import com.varabyte.kobweb.gradle.application.tasks.KobwebStartTask
 import com.varabyte.kobweb.gradle.application.tasks.KobwebStopTask
 import com.varabyte.kobweb.gradle.application.tasks.KobwebUnpackServerJarTask
+import com.varabyte.kobweb.gradle.application.tasks.KobwebVerifyBundleConfInputs
+import com.varabyte.kobweb.gradle.application.tasks.KobwebVerifyBundleTask
 import com.varabyte.kobweb.gradle.core.KobwebCorePlugin
 import com.varabyte.kobweb.gradle.core.bundler.KobwebBundler
 import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlerContext
@@ -54,6 +56,7 @@ import com.varabyte.kobweb.gradle.core.util.isDescendantOf
 import com.varabyte.kobweb.gradle.core.util.kobwebCacheFile
 import com.varabyte.kobweb.gradle.core.util.namedOrNull
 import com.varabyte.kobweb.project.KobwebFolder
+import com.varabyte.kobweb.project.conf.KobwebConf
 import com.varabyte.kobweb.project.conf.KobwebConfFile
 import com.varabyte.kobweb.server.api.ServerEnvironment
 import com.varabyte.kobweb.server.api.SiteLayout
@@ -64,7 +67,10 @@ import org.gradle.api.artifacts.component.ComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.gradle.api.file.RegularFile
+import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.Sync
+import org.gradle.api.tasks.TaskContainer
+import org.gradle.api.tasks.TaskProvider
 import org.gradle.build.event.BuildEventsListenerRegistry
 import org.gradle.kotlin.dsl.assign
 import org.gradle.kotlin.dsl.extra
@@ -186,17 +192,6 @@ class KobwebApplicationPlugin @Inject constructor(
             serverJar = kobwebUnpackServerJarTask.map { RegularFile { it.getServerJar() } }
             serverPluginsDir = kobwebSyncServerPluginJarsTask.map {
                 project.objects.directoryProperty().apply { set(it.destinationDir) }.get()
-            }
-            val devScript = kobwebConf.server.files.dev.script
-            val devScriptFile = project.file(devScript)
-            doLast {
-                if (env == ServerEnvironment.DEV && !devScriptFile.exists()) {
-                    throw GradleException(
-                        "e: Your .kobweb/conf.yaml dev script (\"$devScript\") could not be found. This will cause " +
-                            "the page to fail to load with a 500 error. Perhaps search your build/ directory for " +
-                            "\"${devScript.substringAfterLast('/')}\" to find the right path."
-                    )
-                }
             }
         }
         project.tasks.register<KobwebStopTask>("kobwebStop")
@@ -383,39 +378,70 @@ class KobwebApplicationPlugin @Inject constructor(
             // (`build/kotlin-webpack/...`), and nearly every existing project still does. So when conf.yaml has such a
             // legacy path and the site still uses webpack, use that path, which is webpack's own output, unchanged.
             val moduleName = outputModuleName
-            fun KobwebBundlerResolver.resolveBundler(env: ServerEnvironment): KobwebBundler {
-                val (webpackResolver, scriptPath) = when (env) {
-                    ServerEnvironment.DEV -> WebpackBundlers.dev to kobwebConf.server.files.dev.script
-                    ServerEnvironment.PROD -> WebpackBundlers.prod to kobwebConf.server.files.prod.script
+            fun KobwebConf.scriptPath(env: ServerEnvironment) = when (env) {
+                ServerEnvironment.DEV -> server.files.dev.script
+                ServerEnvironment.PROD -> server.files.prod.script
+            }
+            fun KobwebBundlerResolver.outputFile(env: ServerEnvironment): Provider<RegularFile> {
+                val webpackResolver = when (env) {
+                    ServerEnvironment.DEV -> WebpackBundlers.dev
+                    ServerEnvironment.PROD -> WebpackBundlers.prod
                 }
+                val scriptPath = kobwebConf.scriptPath(env)
                 // We spot a legacy path with a webpack substring as a heuristic. It should be good enough and avoids us
                 // attempting to duplicate a full path that comes from KGP.
-                val outputFile = if (this === webpackResolver && "webpack" in scriptPath) {
+                return if (this === webpackResolver && "webpack" in scriptPath) {
                     project.provider { project.layout.projectDirectory.file(scriptPath) }
                 } else {
                     val bundleDirName = env.name.lowercase()
                     project.layout.buildDirectory.file(moduleName.map { "kobweb/bundle/$bundleDirName/$it.js" })
                 }
-                return this.resolve(KobwebBundlerContext(project, outputFile))
             }
 
-            // Lifecycle tasks, which guarantee that the configured bundler has produced the site's script
-            val kobwebDevelopmentBundleTask = project.tasks.register("kobwebDevelopmentBundle") {
-                group = "kobweb"
-                description = "Bundles this site's JS for development, using the configured bundler"
-                dependsOn(appBlock.bundlersBlock.dev.map { it.resolveBundler(ServerEnvironment.DEV).task })
+            // Memoized. Resolving may have Gradle side effects (like registering tasks) so should only happen once.
+            val resolvedBundlers = mutableMapOf<ServerEnvironment, KobwebBundler>()
+            fun KobwebBundlerResolver.resolveBundler(env: ServerEnvironment): KobwebBundler =
+                resolvedBundlers.getOrPut(env) { resolve(KobwebBundlerContext(project, outputFile(env))) }
+
+            fun TaskContainer.registerBundleTasks(
+                env: ServerEnvironment,
+                targetResolver: Provider<KobwebBundlerResolver>,
+            ): TaskProvider<KobwebVerifyBundleTask> {
+                val envName = env.name.lowercase()
+
+                val bundleTaskName = "kobweb${env.toDisplayString()}Bundle"
+                val verifyTaskName = "kobwebVerify${env.toDisplayString()}Bundle"
+
+                // A lifecycle task, so users have one name to run regardless of which bundler is configured
+                val bundleTask = register(bundleTaskName) {
+                    group = "kobweb"
+                    description = "Bundles this site's JS for ${envName}, using the configured bundler"
+                    dependsOn(targetResolver.map { it.resolveBundler(env).task })
+                }
+                return register<KobwebVerifyBundleTask>(verifyTaskName, KobwebVerifyBundleConfInputs(kobwebConf))
+                    .apply {
+                        configure {
+                            dependsOn(bundleTask)
+                            environment = env
+                            bundlerName = targetResolver.map { it.resolveBundler(env).name }
+                            bundleFile = targetResolver.flatMap { it.outputFile(env) }
+                        }
+                    }
             }
-            val kobwebProductionBundleTask = project.tasks.register("kobwebProductionBundle") {
-                group = "kobweb"
-                description = "Bundles this site's JS for production, using the configured bundler"
-                dependsOn(appBlock.bundlersBlock.prod.map { it.resolveBundler(ServerEnvironment.PROD).task })
-            }
+            val kobwebVerifyDevelopmentBundleTask = project.tasks.registerBundleTasks(
+                ServerEnvironment.DEV,
+                appBlock.bundlersBlock.dev,
+            )
+            val kobwebVerifyProductionBundleTask = project.tasks.registerBundleTasks(
+                ServerEnvironment.PROD,
+                appBlock.bundlersBlock.prod,
+            )
 
             kobwebStartTask.configure {
                 // PROD env uses files copied over into a site folder by the export task, so it doesn't need to trigger
                 // much.
                 if (env == ServerEnvironment.DEV) {
-                    dependsOn(kobwebDevelopmentBundleTask)
+                    dependsOn(kobwebVerifyDevelopmentBundleTask)
                 }
             }
 
@@ -438,7 +464,7 @@ class KobwebApplicationPlugin @Inject constructor(
                 dependsOn(kobwebCleanSiteTask)
                 dependsOn(kobwebCreateServerScriptsTask)
                 dependsOn(kobwebStartTask)
-                dependsOn(kobwebProductionBundleTask)
+                dependsOn(kobwebVerifyProductionBundleTask)
             }
 
             kobwebListRoutesTask.configure {
@@ -503,6 +529,11 @@ class KobwebApplicationPlugin @Inject constructor(
 }
 
 val Project.kobwebBuildTarget get() = project.extra["kobwebBuildTarget"] as BuildTarget
+
+private fun ServerEnvironment.toDisplayString() = when (this) {
+    ServerEnvironment.DEV -> "Development"
+    ServerEnvironment.PROD -> "Production"
+}
 
 /**
  * The components in this dependency graph whose icon set metadata can add stylesheets to the site.
