@@ -35,6 +35,7 @@ class WorkerProcessor(
     private val codeGenerator: CodeGenerator,
     private val logger: KSPLogger,
     private val outputPath: String,
+    private val isModuleScript: Boolean,
     workerFqcnOverride: String? = null,
 ) : SymbolProcessor {
     class WorkerFactoryInfo(
@@ -156,6 +157,7 @@ class WorkerProcessor(
             workerClassName
         ).writer().use { writer ->
             val workerFactoryType = workerFactoryInfo.classDeclaration.qualifiedName!!.asString()
+            val workerOptionsArg = if (isModuleScript) ", WorkerOptions(type = WorkerType.MODULE)" else ""
 
             // language=kotlin
             writer.write(
@@ -165,7 +167,10 @@ class WorkerProcessor(
             import com.varabyte.kobweb.navigation.BasePath
             import com.varabyte.kobweb.worker.Attachments
             import com.varabyte.kobweb.worker.WorkerContext
+            import org.w3c.dom.MODULE
             import org.w3c.dom.Worker
+            import org.w3c.dom.WorkerOptions
+            import org.w3c.dom.WorkerType
             import kotlin.js.Json
             import kotlin.js.json
 
@@ -174,7 +179,7 @@ class WorkerProcessor(
 
                 private val ioSerializer = $workerFactoryType().createIOSerializer()
 
-                private val worker = Worker(BasePath.prependTo("/${KOBWEB_PUBLIC_WORKER_ROOT}/$outputPath")).apply {
+                private val worker = Worker(BasePath.prependTo("/${KOBWEB_PUBLIC_WORKER_ROOT}/$outputPath")$workerOptionsArg).apply {
                     onmessage = { e ->
                         val json = e.data.unsafeCast<Json>()
                         val outputDeserialized = try {

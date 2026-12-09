@@ -51,6 +51,57 @@ class WorkerKspTest {
     }
 
     @Test
+    fun `a classic script type results in no worker options being generated`() {
+        val result = ksp.runWorker(
+            options = WorkerKspOptions(outputPath = "site/pi.js", scriptType = "classic"),
+            sources = mapOf(
+                "example/CalculatePiWorkerFactory.kt" to
+                    //language=kotlin
+                    """
+                    package example
+
+                    import com.varabyte.kobweb.worker.WorkerFactory
+
+                    class PiInput
+                    class PiOutput
+
+                    internal class CalculatePiWorkerFactory : WorkerFactory<PiInput, PiOutput>
+                """.trimIndent(),
+            ),
+        )
+
+        assertThat(result.errors).isEmpty()
+        assertThat(result.generatedFiles.getValue("example/CalculatePiWorker.kt"))
+            .contains("Worker(BasePath.prependTo(\"/_kobweb/workers/site/pi.js\"))")
+    }
+
+    @Test
+    fun `a module script type results in the correct worker options being generated`() {
+        val result = ksp.runWorker(
+            options = WorkerKspOptions(outputPath = "site/pi.js", scriptType = "module"),
+            sources = mapOf(
+                "example/CalculatePiWorkerFactory.kt" to
+                    //language=kotlin
+                    """
+                    package example
+
+                    import com.varabyte.kobweb.worker.WorkerFactory
+
+                    class PiInput
+                    class PiOutput
+
+                    internal class CalculatePiWorkerFactory : WorkerFactory<PiInput, PiOutput>
+                """.trimIndent(),
+            ),
+        )
+
+        assertThat(result.errors).isEmpty()
+        assertThat(result.generatedFiles.getValue("example/CalculatePiWorker.kt")).contains(
+            "Worker(BasePath.prependTo(\"/_kobweb/workers/site/pi.js\"), WorkerOptions(type = WorkerType.MODULE))"
+        )
+    }
+
+    @Test
     fun `abstract worker factory base classes are not implementations`() {
         val result = ksp.runWorker(
             options = WorkerKspOptions(outputPath = "site/pi.js"),

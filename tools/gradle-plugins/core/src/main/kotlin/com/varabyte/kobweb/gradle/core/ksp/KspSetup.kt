@@ -84,6 +84,15 @@ fun Project.addKspArguments(vararg keyValues: Pair<String, String>) {
 }
 
 /**
+ * Like [addKspArguments], but for a single value that's computed lazily, when KSP reads its arguments.
+ *
+ * This method assumes that this project has already applied the KSP plugin.
+ */
+fun Project.addKspArgument(key: String, value: Provider<String>) {
+    kspExtension.arg(key, value)
+}
+
+/**
  * Add a KSP dependency to the given target.
  *
  * Once done, this means that KSP will process this project, using the KSP processor whose coordinates are set in the

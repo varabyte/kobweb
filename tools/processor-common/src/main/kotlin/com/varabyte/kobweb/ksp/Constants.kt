@@ -7,6 +7,8 @@ const val KSP_PROCESSOR_MODE_KEY = "kobweb.mode"
 const val KSP_DEFAULT_CSS_PREFIX_KEY = "kobweb.defaultCssPrefix"
 const val KSP_WORKER_OUTPUT_PATH_KEY = "kobweb.worker.outputPath"
 const val KSP_WORKER_FQCN_KEY = "kobweb.worker.fqcn"
+/** How the worker's script must be loaded: "classic" (default) or "module". */
+const val KSP_WORKER_SCRIPT_TYPE_KEY = "kobweb.worker.scriptType"
 
 // Metadata files that will be bundled as resources in JS / JVM artifacts.
 
