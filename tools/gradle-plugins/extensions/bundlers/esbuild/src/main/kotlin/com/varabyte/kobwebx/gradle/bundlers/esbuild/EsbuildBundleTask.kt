@@ -1,13 +1,16 @@
 package com.varabyte.kobwebx.gradle.bundlers.esbuild
 
 import org.gradle.api.DefaultTask
+import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.DuplicatesStrategy
+import org.gradle.api.file.FileSystemOperations
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputDirectory
 import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.OutputFile
 import org.gradle.api.tasks.PathSensitive
@@ -18,7 +21,10 @@ import javax.inject.Inject
 
 /** Bundles a Kotlin/JS executable into a single ES module script by running esbuild via Node.js. */
 @CacheableTask
-abstract class EsbuildBundleTask @Inject constructor(private val execOperations: ExecOperations) : DefaultTask() {
+abstract class EsbuildBundleTask @Inject constructor(
+    private val execOperations: ExecOperations,
+    private val fileSystemOperations: FileSystemOperations,
+) : DefaultTask() {
     /**
      * The Node.js executable to run, as downloaded by the Kotlin Gradle Plugin.
      *
@@ -32,18 +38,23 @@ abstract class EsbuildBundleTask @Inject constructor(private val execOperations:
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val esbuildPackageJson: RegularFileProperty
 
-    /** The Kotlin/JS compiler's output, as staged by the Kotlin Gradle Plugin for npm. */
-    @get:InputDirectory
+    /**
+     * The Kotlin/JS compiler's output plus processed resources, i.e. what the Kotlin Gradle Plugin syncs for npm.
+     *
+     * This task copies them into its own folder rather than reading the plugin's, since the plugin syncs development
+     * and production output into the same folder, which would race when one build bundles both.
+     */
+    @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val kotlinOutputDir: DirectoryProperty
+    abstract val kotlinFiles: ConfigurableFileCollection
 
-    /** The executable's entry file, inside [kotlinOutputDir]. */
-    @get:Internal
-    abstract val entryFile: RegularFileProperty
+    /** The name of the executable's entry file within [kotlinFiles], e.g. `my-site.mjs`. */
+    @get:Input
+    abstract val entryFileName: Property<String>
 
-    /** A file whose directory npm packages are resolved from, the same way the Kotlin Gradle Plugin's webpack does. */
+    /** The `node_modules` folder npm packages are resolved from, as installed by the Kotlin Gradle Plugin. */
     @get:Internal
-    abstract val resolveFrom: RegularFileProperty
+    abstract val nodeModulesDir: DirectoryProperty
 
     @get:Input
     abstract val minify: Property<Boolean>
@@ -60,16 +71,24 @@ abstract class EsbuildBundleTask @Inject constructor(private val execOperations:
         val output = outputFile.get().asFile
         output.parentFile.mkdirs()
 
+        val kotlinDir = temporaryDir.resolve("kotlin")
+        fileSystemOperations.sync {
+            from(kotlinFiles)
+            into(kotlinDir)
+            duplicatesStrategy = DuplicatesStrategy.WARN // Same as the Kotlin Gradle Plugin's own sync
+        }
+
         val script = temporaryDir.resolve("esbuild.mjs")
         // language=javascript
         script.writeText(
             """
                 import { createRequire } from "node:module";
-                const [resolveFrom, entryFile, outputFile, minify] = process.argv.slice(2);
-                const esbuild = createRequire(resolveFrom)("esbuild");
+                const [nodeModulesDir, entryFile, outputFile, minify] = process.argv.slice(2);
+                const esbuild = createRequire(nodeModulesDir + "/")("esbuild");
                 await esbuild.build({
                     entryPoints: [entryFile],
                     outfile: outputFile,
+                    nodePaths: [nodeModulesDir],
                     bundle: true,
                     format: "esm",
                     platform: "browser",
@@ -84,8 +103,8 @@ abstract class EsbuildBundleTask @Inject constructor(private val execOperations:
             commandLine(
                 nodeExecutable.get(),
                 script.absolutePath,
-                resolveFrom.get().asFile.absolutePath,
-                entryFile.get().asFile.absolutePath,
+                nodeModulesDir.get().asFile.absolutePath,
+                kotlinDir.resolve(entryFileName.get()).absolutePath,
                 output.absolutePath,
                 minify.get().toString(),
             )

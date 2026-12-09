@@ -17,6 +17,8 @@ import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsPlugin
 import org.jetbrains.kotlin.gradle.targets.js.npm.npmProject
+import org.jetbrains.kotlin.gradle.tasks.IncrementalSyncTask
+import java.io.File
 
 /**
  * Bundlers that use [esbuild](https://esbuild.github.io/), which builds much faster than webpack.
@@ -47,16 +49,22 @@ private fun KobwebBundlerContext.toEsbuildBundler(env: ServerEnvironment): Kobwe
             val jsTarget = JsTarget(kotlinTarget)
             val npmProject = kotlinTarget.compilations.getByName("main").npmProject
 
-            val compileSyncTask = when (env) {
+            val compileSyncTaskName = when (env) {
                 ServerEnvironment.DEV -> jsTarget.developmentExecutableCompileSync
                 ServerEnvironment.PROD -> jsTarget.productionExecutableCompileSync
             }
-            dependsOn(compileSyncTask, ":kotlinNpmInstall")
+            // This task doesn't read the sync task's output. However, KGP runs the sync after compiling
+            // (via `finalizedBy`), at no particular time. And during a Kobweb export, which builds dev and then prod,
+            // the dev sync could run _after_ the prod sync (we've actually seen this!), replacing the files KGP's prod
+            // webpack is bundling with dev ones. Depending on it here (as KGP's own webpack tasks do) makes the sync
+            // task run before this task runs instead.
+            dependsOn(compileSyncTaskName)
+            dependsOn(":kotlinNpmInstall")
             nodeExecutable = NodeJsPlugin.apply(project).executable
             esbuildPackageJson = npmProject.nodeModulesDir.map { it.file("esbuild/package.json") }
-            kotlinOutputDir = npmProject.dir.map { it.dir("kotlin") }
-            entryFile = npmProject.dir.zip(npmProject.main) { dir, main -> dir.file(main) }
-            resolveFrom = npmProject.packageJsonFile
+            kotlinFiles.from(project.tasks.named<IncrementalSyncTask>(compileSyncTaskName).get().from)
+            entryFileName = npmProject.main.map { File(it).name }
+            nodeModulesDir = npmProject.nodeModulesDir
             minify = env == ServerEnvironment.PROD
             this.outputFile = outputFile
             sourceMapFile = project.layout.file(outputFile.map { it.asFile.resolveSibling("${it.asFile.name}.map") })
