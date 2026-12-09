@@ -430,6 +430,7 @@ class KobwebApplicationPlugin @Inject constructor(
                             bundlerScriptType = targetResolver.map { it.resolveBundler(mode).scriptType }
                             userScriptType = appBlock.index.scriptAttributes.getting("type")
                             bundleFile = targetResolver.flatMap { it.outputFile(mode) }
+                            requireSourceMap = appBlock.export.includeSourceMap.map { it && mode == BundleMode.PROD }
                         }
                     }
             }

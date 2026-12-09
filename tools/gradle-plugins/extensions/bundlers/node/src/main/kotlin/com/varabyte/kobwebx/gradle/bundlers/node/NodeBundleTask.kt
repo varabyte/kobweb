@@ -89,7 +89,10 @@ abstract class NodeBundleTask @Inject constructor(
      *
      * It receives its values as command-line arguments, read via
      * `const [entryFile, outputFile, production] = process.argv.slice(2);`, where `production` is `"true"` or
-     * `"false"`. It must write a source map next to the output file.
+     * `"false"`.
+     *
+     * IMPORTANT: The script must write a source map next to the output file, since Kobweb serves it alongside the
+     * script. The export process copies it (see `kobweb.app.export.includeSourceMap`), failing if it's missing.
      */
     // TODO: Pass a single JSON object instead of positional arguments, e.g.
     //  `const { entryFile, outputFile, mode } = JSON.parse(process.argv[2]);`. With positional ones, any argument the

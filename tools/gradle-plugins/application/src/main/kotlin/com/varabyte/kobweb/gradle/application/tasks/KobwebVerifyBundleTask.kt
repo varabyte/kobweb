@@ -36,6 +36,7 @@ class KobwebVerifyBundleConfInputs(
  * * a bundler didn't write the site's output script where conf.yaml expects it.
  * * the user explicitly set a script type in `kobweb.app.index.scriptAttributes` that conflicts with the bundler's
  *   script type.
+ * * a production bundler didn't write the source map.
  *
  * Without this check, a mismatch would only show up later, as a page failing to load or a failed export.
  */
@@ -65,6 +66,10 @@ abstract class KobwebVerifyBundleTask @Inject constructor(
     @get:Internal
     abstract val bundleFile: RegularFileProperty
 
+    /** Whether the bundler must also have written a source map next to the script. */
+    @get:Input
+    abstract val requireSourceMap: Property<Boolean>
+
     @TaskAction
     fun verify() {
         val projectDir = projectLayout.projectDirectory.asFile
@@ -88,6 +93,13 @@ abstract class KobwebVerifyBundleTask @Inject constructor(
                 "e: This site's $env bundler ($bundlerName) didn't write its script to \"$expectedScript\". " +
                     "Bundlers must write their script to the path Kobweb passes them in " +
                     "`KobwebBundlerContext.outputFile`."
+            )
+        }
+        if (requireSourceMap.get() && !bundleFile.resolveSibling("${bundleFile.name}.map").exists()) {
+            throw GradleException(
+                "e: This site's $env bundler ($bundlerName) didn't write a source map to \"$expectedScript.map\". " +
+                    "Bundlers must write one next to their script, as exports include it. (To export without one, " +
+                    "set `kobweb.app.export.includeSourceMap` to false.)"
             )
         }
 
