@@ -10,6 +10,7 @@ import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlerResolver
 import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlers
 import com.varabyte.kobweb.gradle.core.bundler.WebpackBundlers
 import com.varabyte.kobweb.gradle.core.extensions.KobwebBlock
+import com.varabyte.kobweb.gradle.core.extensions.bundlers
 import com.varabyte.kobweb.gradle.core.util.HtmlUtil
 import com.varabyte.kobweb.project.KobwebFolder
 import com.varabyte.kobweb.project.conf.KobwebConf
@@ -44,6 +45,7 @@ abstract class AppBlock @Inject constructor(
     kobwebFolder: KobwebFolder,
     conf: KobwebConf,
     baseGenDir: Property<String>,
+    defaultBundlers: Provider<KobwebBundlers>,
 ) : KobwebBlock.FileGeneratingBlock {
 
     /**
@@ -735,9 +737,11 @@ abstract class AppBlock @Inject constructor(
     /**
      * The bundlers that produce this site's final JS script.
      *
-     * This defaults to [WebpackBundlers], the bundler the Kotlin Gradle Plugin has always used.
+     * This defaults to `kobweb.bundlers.default`, which is [WebpackBundlers] unless a bundler plugin is applied.
      *
      * See the `bundlers { }` function to choose development and production bundlers separately.
+     *
+     * @see KobwebBundler
      */
     @get:Internal
     abstract val bundlers: Property<KobwebBundlers>
@@ -759,7 +763,7 @@ abstract class AppBlock @Inject constructor(
     fun bundlers(configure: Action<BundlersBlock>) = configure.execute(bundlersBlock)
 
     init {
-        bundlers.convention(WebpackBundlers)
+        bundlers.convention(defaultBundlers)
         globals = mapOf("title" to conf.site.title)
         cleanUrls.convention(true)
         genDir.convention(baseGenDir.map { "$it/app" })
@@ -789,7 +793,7 @@ val KobwebBlock.app: AppBlock
     get() = extensions.getByType<AppBlock>()
 
 internal fun KobwebBlock.createAppBlock(providers: ProviderFactory, kobwebFolder: KobwebFolder, conf: KobwebConf): AppBlock {
-    return extensions.create<AppBlock>("app", providers, kobwebFolder, conf, baseGenDir)
+    return extensions.create<AppBlock>("app", providers, kobwebFolder, conf, baseGenDir, bundlers.default)
 }
 
 fun AppBlock.IndexBlock.excludeAllHtmlFromDependencies() {

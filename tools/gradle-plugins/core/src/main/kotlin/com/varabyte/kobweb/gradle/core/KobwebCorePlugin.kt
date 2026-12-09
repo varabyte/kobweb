@@ -3,6 +3,7 @@ package com.varabyte.kobweb.gradle.core
 import com.varabyte.kobweb.gradle.core.extensions.KOBWEB_CONFIGURE_YARN_PLUGIN
 import com.varabyte.kobweb.gradle.core.extensions.KobwebBlock
 import com.varabyte.kobweb.gradle.core.extensions.YarnLockChangedStrategy
+import com.varabyte.kobweb.gradle.core.extensions.createBundlerSettingsBlock
 import com.varabyte.kobweb.gradle.core.extensions.createYarnBlock
 import com.varabyte.kobweb.gradle.core.kmp.buildTargets
 import com.varabyte.kobweb.gradle.core.tasks.KobwebGenerateModuleMetadataTask
@@ -29,6 +30,7 @@ class KobwebCorePlugin @Inject constructor(private val buildFeatures: BuildFeatu
         // block for both library and application plugins.
         val kobwebBlock = project.extensions.create<KobwebBlock>("kobweb")
         val yarnBlock = kobwebBlock.createYarnBlock()
+        val _ = kobwebBlock.createBundlerSettingsBlock()
 
         val shouldConfigureYarnPlugin = project.providers.gradleProperty(KOBWEB_CONFIGURE_YARN_PLUGIN).getOrElse("true").toBoolean()
 

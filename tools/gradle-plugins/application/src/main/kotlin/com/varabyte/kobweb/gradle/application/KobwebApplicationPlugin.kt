@@ -56,6 +56,7 @@ import com.varabyte.kobweb.gradle.core.util.hasDependencyNamed
 import com.varabyte.kobweb.gradle.core.util.isDescendantOf
 import com.varabyte.kobweb.gradle.core.util.kobwebCacheFile
 import com.varabyte.kobweb.gradle.core.util.namedOrNull
+import com.varabyte.kobweb.gradle.core.util.toDisplayString
 import com.varabyte.kobweb.project.KobwebFolder
 import com.varabyte.kobweb.project.conf.KobwebConf
 import com.varabyte.kobweb.project.conf.KobwebConfFile
@@ -541,11 +542,6 @@ class KobwebApplicationPlugin @Inject constructor(
 }
 
 val Project.kobwebBuildTarget get() = project.extra["kobwebBuildTarget"] as BuildTarget
-
-private fun ServerEnvironment.toDisplayString() = when (this) {
-    ServerEnvironment.DEV -> "Development"
-    ServerEnvironment.PROD -> "Production"
-}
 
 /**
  * The components in this dependency graph whose icon set metadata can add stylesheets to the site.

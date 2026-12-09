@@ -5,6 +5,8 @@ package com.varabyte.kobweb.gradle.worker.extensions
 import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlerResolver
 import com.varabyte.kobweb.gradle.core.bundler.WebpackBundlers
 import com.varabyte.kobweb.gradle.core.extensions.KobwebBlock
+import com.varabyte.kobweb.gradle.core.extensions.bundlers
+import com.varabyte.kobweb.gradle.core.extensions.kobwebBlock
 import com.varabyte.kobweb.gradle.worker.util.suggestWorkerName
 import org.gradle.api.Project
 import org.gradle.api.provider.Property
@@ -52,8 +54,8 @@ abstract class WorkerBlock @Inject constructor(project: Project) {
     /**
      * The bundler that produces this worker's script.
      *
-     * This defaults to the production bundler from [WebpackBundlers], as this is what the Kotlin Gradle Plugin has
-     * always used.
+     * This defaults to the production bundler from `kobweb.bundlers.default`, which is [WebpackBundlers] unless a
+     * bundler plugin is applied.
      *
      * Workers are always bundled for production, even when the site using them runs in development mode. This is
      * because the output ships inside this module's jar, which can't know which environment the consuming site will run
@@ -63,7 +65,7 @@ abstract class WorkerBlock @Inject constructor(project: Project) {
 
     init {
         name.convention(project.suggestWorkerName())
-        bundler.convention(WebpackBundlers.prod)
+        bundler.convention(project.kobwebBlock.bundlers.default.map { it.prod })
     }
 }
 

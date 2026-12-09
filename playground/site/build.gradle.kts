@@ -1,4 +1,6 @@
 import com.varabyte.kobweb.gradle.application.util.configAsKobwebApplication
+import com.varabyte.kobweb.gradle.core.bundler.WebpackBundlers
+import com.varabyte.kobwebx.gradle.bundlers.esbuild.EsbuildBundlers
 import com.varabyte.kobwebx.gradle.markdown.handlers.SilkCalloutBlockquoteHandler
 
 plugins {
@@ -6,6 +8,7 @@ plugins {
     alias(libs.plugins.compose.compiler)
     id("com.varabyte.kobweb.application")
     id("com.varabyte.kobwebx.markdown")
+    id("com.varabyte.kobwebx.bundlers.esbuild")
     alias(libs.plugins.kotlinx.serialization)
 }
 
@@ -14,6 +17,12 @@ version = "1.0-SNAPSHOT"
 
 kobweb {
     app {
+        // Mix bundlers, so the playground exercises both: esbuild rebuilds quickly during development, and webpack
+        // still produces the production script, which takes longer but results in the smallest size.
+        bundlers {
+            dev = EsbuildBundlers.dev
+            prod = WebpackBundlers.prod
+        }
         index {
             interceptUrls {
                 enableSelfHosting()

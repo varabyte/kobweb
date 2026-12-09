@@ -5,4 +5,5 @@ plugins {
     id("com.varabyte.kobweb.library") apply false
     id("com.varabyte.kobweb.worker") apply false
     id("com.varabyte.kobwebx.markdown") apply false
+    id("com.varabyte.kobwebx.bundlers.esbuild") apply false
 }
