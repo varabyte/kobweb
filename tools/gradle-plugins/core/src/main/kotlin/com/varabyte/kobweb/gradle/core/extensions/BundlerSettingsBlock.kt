@@ -10,7 +10,9 @@ import org.gradle.kotlin.dsl.create
 import org.gradle.kotlin.dsl.getByType
 
 /**
- * A block for this project's bundlers, e.g. `kobweb { bundlers { esbuild { ... } } }`.
+ * A block for configuring any bundlers this project can use.
+ *
+ * For example, `kobweb { bundlers { esbuild { ... } } }`.
  *
  * This block is mostly empty by default (besides [default]). Bundler plugins are expected to add their own settings
  * blocks here when applied.

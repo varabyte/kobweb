@@ -1,0 +1,126 @@
+package com.varabyte.kobwebx.gradle.bundlers.node
+
+import com.varabyte.kobweb.server.api.ServerEnvironment
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.ConfigurableFileCollection
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.DuplicatesStrategy
+import org.gradle.api.file.FileSystemOperations
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.InputFiles
+import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.OutputFile
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import org.gradle.process.ExecOperations
+import javax.inject.Inject
+
+/**
+ * Bundles a Kotlin/JS executable into a single ES module script by running a JS bundler via Node.js.
+ *
+ * Subclasses provide the [script] that calls their bundler's JS API.
+ *
+ * Paths involved, using a project named `my-site` bundling for production as an example:
+ * - `build/js/packages/my-site/kotlin/`: where the Kotlin Gradle Plugin syncs compiled JS for its webpack, shared by
+ *   development and production builds. Not used here, see [kotlinFiles].
+ * - `build/js/packages/my-site/kobweb/<task name>/`: the [stagingDir], holding this task's own copy of the compiled JS
+ *   in `kotlin/`, plus the generated script.
+ * - `build/js/node_modules/`: npm packages, including the bundler itself, installed by the Kotlin Gradle Plugin.
+ * - `build/kobweb/bundle/prod/my-site.js`: the final bundle ([outputFile]), at a path Kobweb chooses.
+ */
+abstract class NodeBundleTask @Inject constructor(
+    private val execOperations: ExecOperations,
+    private val fileSystemOperations: FileSystemOperations,
+) : DefaultTask() {
+    /**
+     * The Node.js executable to run, as downloaded by the Kotlin Gradle Plugin.
+     *
+     * Not an input, as it's a machine-specific absolute path. The bundler version is tracked by [bundlerPackageJson].
+     */
+    @get:Internal
+    abstract val nodeExecutable: Property<String>
+
+    /** The `package.json` of the installed bundler npm package, so a version change reruns this task. */
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val bundlerPackageJson: RegularFileProperty
+
+    /**
+     * The Kotlin/JS compiler's output plus processed resources, i.e. what the Kotlin Gradle Plugin syncs for npm.
+     *
+     * This task copies them into its own folder rather than reading the plugin's, since the plugin syncs development
+     * and production output into the same folder, which would race when one build bundles both.
+     */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val kotlinFiles: ConfigurableFileCollection
+
+    /** The name of the executable's entry file within [kotlinFiles], e.g. `my-site.mjs`. */
+    @get:Input
+    abstract val entryFileName: Property<String>
+
+    /**
+     * Where this task stages its files before bundling.
+     *
+     * Must be inside the Kotlin Gradle Plugin's npm project folder, so that npm packages (including the bundler itself)
+     * resolve the standard Node.js way, by walking up parent folders until reaching `node_modules`.
+     */
+    @get:Internal
+    abstract val stagingDir: DirectoryProperty
+
+    /** The environment to bundle for, which [script] decides how to honor, e.g. by minifying for production. */
+    @get:Input
+    abstract val environment: Property<ServerEnvironment>
+
+    /** The bundle to write, at the path Kobweb chooses (see `KobwebBundlerContext.outputFile`). */
+    @get:OutputFile
+    abstract val outputFile: RegularFileProperty
+
+    /** The source map the bundler writes next to [outputFile]. */
+    @get:OutputFile
+    abstract val sourceMapFile: RegularFileProperty
+
+    /**
+     * The ES module script that runs the bundler.
+     *
+     * It receives its values as command-line arguments, read via
+     * `const [entryFile, outputFile, production] = process.argv.slice(2);`, where `production` is `"true"` or
+     * `"false"`. It must write a source map next to the output file.
+     */
+    // TODO: Pass a single JSON object instead of positional arguments, e.g.
+    //  `const { entryFile, outputFile, mode } = JSON.parse(process.argv[2]);`. With positional ones, any argument the
+    //  base class adds later shifts the ones a subclass appends, breaking third-party scripts.
+    @get:Internal
+    protected abstract val script: String
+
+    @TaskAction
+    fun bundle() {
+        val output = outputFile.get().asFile
+        output.parentFile.mkdirs()
+
+        val stagingDir = stagingDir.get().asFile
+        val kotlinDir = stagingDir.resolve("kotlin")
+        fileSystemOperations.sync { spec ->
+            spec.from(kotlinFiles)
+            spec.into(kotlinDir)
+            spec.duplicatesStrategy = DuplicatesStrategy.WARN // Same as the Kotlin Gradle Plugin's own sync
+        }
+
+        val scriptFile = stagingDir.resolve("bundle.mjs")
+        scriptFile.writeText(script)
+
+        execOperations.exec { spec ->
+            spec.commandLine(
+                nodeExecutable.get(),
+                scriptFile.absolutePath,
+                kotlinDir.resolve(entryFileName.get()).absolutePath,
+                output.absolutePath,
+                (environment.get() == ServerEnvironment.PROD).toString(),
+            )
+        }
+    }
+}
