@@ -11,7 +11,6 @@ import org.gradle.api.file.FileSystemOperations
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
-import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.OutputFile
@@ -41,15 +40,21 @@ abstract class NodeBundleTask @Inject constructor(
     /**
      * The Node.js executable to run, as downloaded by the Kotlin Gradle Plugin.
      *
-     * Not an input, as it's a machine-specific absolute path. The bundler version is tracked by [bundlerPackageJson].
+     * Not an input, as it's a machine-specific absolute path. The bundler version is tracked by [npmLockFiles].
      */
     @get:Internal
     abstract val nodeExecutable: Property<String>
 
-    /** The `package.json` of the installed bundler npm package, so a version change reruns this task. */
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val bundlerPackageJson: RegularFileProperty
+    /**
+     * The Kotlin Gradle Plugin's npm lockfile, which records the version of every installed npm package, so that
+     * updating the bundler or any npm dependency the bundle includes reruns this task.
+     *
+     * A collection, as the plugin writes `yarn.lock` or `package-lock.json` depending on its package manager. Only the
+     * one that exists counts.
+     */
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val npmLockFiles: ConfigurableFileCollection
 
     /**
      * The Kotlin/JS compiler's output plus processed resources, i.e. what the Kotlin Gradle Plugin syncs for npm.

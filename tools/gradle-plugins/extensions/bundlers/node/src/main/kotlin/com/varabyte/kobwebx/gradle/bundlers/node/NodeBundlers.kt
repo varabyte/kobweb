@@ -88,7 +88,10 @@ abstract class NodeBundlers<T : NodeBundleTask>(
             dependsOn(compileSyncTaskName)
             dependsOn(":kotlinNpmInstall")
             nodeExecutable.set(NodeJsPlugin.apply(project).executable)
-            bundlerPackageJson.set(npmProject.nodeModulesDir.map { it.file("$npmPackageName/package.json") })
+            npmLockFiles.from(
+                npmProject.nodeModulesDir.map { it.asFile.resolveSibling("yarn.lock") },
+                npmProject.nodeModulesDir.map { it.asFile.resolveSibling("package-lock.json") },
+            )
             kotlinFiles.from(project.tasks.named(compileSyncTaskName, IncrementalSyncTask::class.java).get().from)
             entryFileName.set(npmProject.main.map { File(it).name })
             stagingDir.set(npmProject.dir.map { it.dir("kobweb/$taskName") })
