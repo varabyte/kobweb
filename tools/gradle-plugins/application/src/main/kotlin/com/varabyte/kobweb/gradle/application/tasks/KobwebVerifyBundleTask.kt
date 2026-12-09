@@ -85,7 +85,9 @@ abstract class KobwebVerifyBundleTask @Inject constructor(
         }
         if (!bundleFile.exists()) {
             throw GradleException(
-                "e: This site's $env bundler ($bundlerName) didn't produce its script at \"$expectedScript\"."
+                "e: This site's $env bundler ($bundlerName) didn't write its script to \"$expectedScript\". " +
+                    "Bundlers must write their script to the path Kobweb passes them in " +
+                    "`KobwebBundlerContext.outputFile`."
             )
         }
 

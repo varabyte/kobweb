@@ -17,6 +17,7 @@ import com.varabyte.kobweb.gradle.core.util.suggestKobwebProjectName
 import com.varabyte.kobweb.gradle.worker.extensions.createWorkerBlock
 import com.varabyte.kobweb.gradle.worker.extensions.worker
 import com.varabyte.kobweb.gradle.worker.tasks.KobwebGenerateWorkerMetadataTask
+import com.varabyte.kobweb.gradle.worker.tasks.KobwebVerifyBundleTask
 import com.varabyte.kobweb.ksp.KOBWEB_METADATA_WORKER_SUBFOLDER
 import com.varabyte.kobweb.ksp.KSP_WORKER_FQCN_KEY
 import com.varabyte.kobweb.ksp.KSP_WORKER_OUTPUT_PATH_KEY
@@ -25,6 +26,7 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.tasks.Sync
 import org.gradle.jvm.tasks.Jar
+import org.gradle.kotlin.dsl.assign
 import org.gradle.kotlin.dsl.named
 import org.gradle.kotlin.dsl.register
 import org.gradle.kotlin.dsl.withType
@@ -83,10 +85,16 @@ class KobwebWorkerPlugin : Plugin<Project> {
                 from(kobwebGenerateWorkerMetadataTask)
             }
 
+            val verifyWorkerBundle = project.tasks.register<KobwebVerifyBundleTask>("kobwebVerifyWorkerBundle") {
+                dependsOn(project.provider { bundler.task })
+                bundlerName = project.provider { bundler.name }
+                this.bundleFile = bundleFile
+            }
+
             val copyWorkerJsOutput = project.tasks.register<Sync>("kobwebCopyWorkerJsOutput") {
                 val genResDir = project.layout.buildDirectory.dir("generated/kobweb/worker/output")
 
-                dependsOn(project.provider { bundler.task })
+                dependsOn(verifyWorkerBundle)
                 // NOTE: I originally also included the .js.map file, but it doesn't seem to get loaded by the browser,
                 // and meanwhile its presence causes the Kotlin/JS compiler to spit out a huuuuuuge warning. So for now
                 // I'm leaving it out, but we may revisit this decision later.
