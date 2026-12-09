@@ -410,8 +410,8 @@ class KobwebApplicationPlugin @Inject constructor(
             ): TaskProvider<KobwebVerifyBundleTask> {
                 val envName = env.name.lowercase()
 
-                val bundleTaskName = "kobweb${env.toDisplayString()}Bundle"
-                val verifyTaskName = "kobwebVerify${env.toDisplayString()}Bundle"
+                val bundleTaskName = "kobweb${env.toDisplayString()}AppBundle"
+                val verifyTaskName = "kobwebVerify${env.toDisplayString()}AppBundle"
 
                 // A lifecycle task, so users have one name to run regardless of which bundler is configured
                 val bundleTask = register(bundleTaskName) {
@@ -431,11 +431,11 @@ class KobwebApplicationPlugin @Inject constructor(
                         }
                     }
             }
-            val kobwebVerifyDevelopmentBundleTask = project.tasks.registerBundleTasks(
+            val kobwebVerifyDevelopmentAppBundleTask = project.tasks.registerBundleTasks(
                 ServerEnvironment.DEV,
                 appBlock.bundlersBlock.dev,
             )
-            val kobwebVerifyProductionBundleTask = project.tasks.registerBundleTasks(
+            val kobwebVerifyProductionAppBundleTask = project.tasks.registerBundleTasks(
                 ServerEnvironment.PROD,
                 appBlock.bundlersBlock.prod,
             )
@@ -451,7 +451,7 @@ class KobwebApplicationPlugin @Inject constructor(
                 // PROD env uses files copied over into a site folder by the export task, so it doesn't need to trigger
                 // much.
                 if (env == ServerEnvironment.DEV) {
-                    dependsOn(kobwebVerifyDevelopmentBundleTask)
+                    dependsOn(kobwebVerifyDevelopmentAppBundleTask)
                 }
             }
 
@@ -476,7 +476,7 @@ class KobwebApplicationPlugin @Inject constructor(
                 dependsOn(kobwebCleanSiteTask)
                 dependsOn(kobwebCreateServerScriptsTask)
                 dependsOn(kobwebStartTask)
-                dependsOn(kobwebVerifyProductionBundleTask)
+                dependsOn(kobwebVerifyProductionAppBundleTask)
             }
 
             kobwebListRoutesTask.configure {
