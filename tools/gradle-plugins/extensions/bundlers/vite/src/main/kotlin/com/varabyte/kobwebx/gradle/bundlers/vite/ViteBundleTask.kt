@@ -18,28 +18,27 @@ abstract class ViteBundleTask @Inject constructor(
     override val script = """
         import path from "node:path";
         import { build } from "vite";
-        const [entryFile, outputFile, production] = process.argv.slice(2);
         await build({
             configFile: false,
             // Also sets `process.env.NODE_ENV`
-            mode: production === "true" ? "production" : "development",
-            root: path.dirname(entryFile),
+            mode: kobwebContext.mode,
+            root: path.dirname(kobwebContext.entryFile),
             publicDir: false,
             logLevel: "warn",
             build: {
-                outDir: path.dirname(outputFile),
+                outDir: path.dirname(kobwebContext.outputFile),
                 emptyOutDir: false,
                 copyPublicDir: false,
                 modulePreload: false,
-                minify: production === "true",
+                minify: kobwebContext.mode === "production",
                 sourcemap: true,
                 // Kotlin/JS output is one big module, so Vite's "large chunk" warning would always fire
                 chunkSizeWarningLimit: Number.MAX_SAFE_INTEGER,
                 rolldownOptions: {
-                    input: entryFile,
+                    input: kobwebContext.entryFile,
                     output: {
                         format: "es",
-                        entryFileNames: path.basename(outputFile),
+                        entryFileNames: path.basename(kobwebContext.outputFile),
                         codeSplitting: false,
                     },
                 },

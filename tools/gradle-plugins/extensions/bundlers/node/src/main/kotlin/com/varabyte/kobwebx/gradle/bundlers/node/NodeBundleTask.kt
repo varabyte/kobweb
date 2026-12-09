@@ -1,6 +1,8 @@
 package com.varabyte.kobwebx.gradle.bundlers.node
 
 import com.varabyte.kobweb.gradle.core.bundler.BundleMode
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
@@ -87,16 +89,12 @@ abstract class NodeBundleTask @Inject constructor(
     /**
      * The ES module script that runs the bundler.
      *
-     * It receives its values as command-line arguments, read via
-     * `const [entryFile, outputFile, production] = process.argv.slice(2);`, where `production` is `"true"` or
-     * `"false"`.
+     * Kobweb defines a `kobwebContext` object before the script runs, holding the values in [KobwebContext], which
+     * scripts should reference.
      *
      * IMPORTANT: The script must write a source map next to the output file, since Kobweb serves it alongside the
      * script. The export process copies it (see `kobweb.app.export.includeSourceMap`), failing if it's missing.
      */
-    // TODO: Pass a single JSON object instead of positional arguments, e.g.
-    //  `const { entryFile, outputFile, mode } = JSON.parse(process.argv[2]);`. With positional ones, any argument the
-    //  base class adds later shifts the ones a subclass appends, breaking third-party scripts.
     @get:Internal
     protected abstract val script: String
 
@@ -113,17 +111,35 @@ abstract class NodeBundleTask @Inject constructor(
             spec.duplicatesStrategy = DuplicatesStrategy.WARN // Same as the Kotlin Gradle Plugin's own sync
         }
 
+        val kobwebContext = KobwebContext(
+            entryFile = kotlinDir.resolve(entryFileName.get()).absolutePath,
+            outputFile = output.absolutePath,
+            mode = mode.get(),
+        )
         val scriptFile = stagingDir.resolve("bundle.mjs")
-        scriptFile.writeText(script)
+        // Scripts expect every value to be present, even ones we might add later with defaults
+        val json = Json { encodeDefaults = true }
+        scriptFile.writeText("const kobwebContext = ${json.encodeToString(kobwebContext)};\n$script")
 
         execOperations.exec { spec ->
-            spec.commandLine(
-                nodeExecutable.get(),
-                scriptFile.absolutePath,
-                kotlinDir.resolve(entryFileName.get()).absolutePath,
-                output.absolutePath,
-                (mode.get() == BundleMode.PROD).toString(),
-            )
+            spec.commandLine(nodeExecutable.get(), scriptFile.absolutePath)
         }
     }
+
+    /**
+     * The values available to [script] as its `kobwebContext` object, e.g. `kobwebContext.outputFile`.
+     *
+     * They're grouped in one object, rather than declared as separate variables, to avoid the chance of clashing with
+     * a script's own declarations.
+     *
+     * @property entryFile The Kotlin/JS file to bundle, which imports the rest of the compiled code.
+     * @property outputFile Where to write the final bundle.
+     * @property mode The mode to bundle for, which scripts see as `"development"` or `"production"` (see [BundleMode]).
+     */
+    @Serializable
+    class KobwebContext internal constructor(
+        val entryFile: String,
+        val outputFile: String,
+        val mode: BundleMode,
+    )
 }

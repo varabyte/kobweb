@@ -15,14 +15,13 @@ abstract class EsbuildBundleTask @Inject constructor(
     // language=javascript
     override val script = """
         import * as esbuild from "esbuild";
-        const [entryFile, outputFile, production] = process.argv.slice(2);
         await esbuild.build({
-            entryPoints: [entryFile],
-            outfile: outputFile,
+            entryPoints: [kobwebContext.entryFile],
+            outfile: kobwebContext.outputFile,
             bundle: true,
             format: "esm",
             platform: "browser",
-            minify: production === "true",
+            minify: kobwebContext.mode === "production",
             sourcemap: true,
             logLevel: "warning",
         });
