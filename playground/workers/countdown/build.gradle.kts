@@ -4,6 +4,8 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlinx.serialization)
     id("com.varabyte.kobweb.worker")
+    // Bundle with esbuild rather than webpack, so the playground exercises a worker loaded as an ES module
+    id("com.varabyte.kobwebx.bundlers.esbuild")
 }
 
 group = "playground.worker"
