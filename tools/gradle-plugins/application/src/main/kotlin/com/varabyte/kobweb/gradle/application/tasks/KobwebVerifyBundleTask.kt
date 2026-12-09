@@ -1,5 +1,7 @@
 package com.varabyte.kobweb.gradle.application.tasks
 
+import com.varabyte.kobweb.gradle.application.util.htmlAttribute
+import com.varabyte.kobweb.gradle.core.bundler.ScriptType
 import com.varabyte.kobweb.project.conf.KobwebConf
 import com.varabyte.kobweb.server.api.ServerEnvironment
 import org.gradle.api.DefaultTask
@@ -10,6 +12,7 @@ import org.gradle.api.provider.Property
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.Internal
 import org.gradle.api.tasks.Nested
+import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.TaskAction
 import org.gradle.work.DisableCachingByDefault
 import javax.inject.Inject
@@ -25,7 +28,14 @@ class KobwebVerifyBundleConfInputs(
 }
 
 /**
- * Checks that a bundler wrote the site's script where conf.yaml tells the Kobweb server to find it.
+ * Verifies that the output of bundler tasks is valid and consistent with the state of the Kobweb project.
+ *
+ * Bundlers can be provided by third-party code, so we verify that they didn't make a mistake.
+ *
+ * This includes calling out actionable items when:
+ * * a bundler didn't write the site's output script where conf.yaml expects it.
+ * * the user explicitly set a script type in `kobweb.app.index.scriptAttributes` that conflicts with the bundler's
+ *   script type.
  *
  * Without this check, a mismatch would only show up later, as a page failing to load or a failed export.
  */
@@ -42,6 +52,14 @@ abstract class KobwebVerifyBundleTask @Inject constructor(
 
     @get:Input
     abstract val bundlerName: Property<String>
+
+    @get:Input
+    abstract val bundlerScriptType: Property<ScriptType>
+
+    /** The script type the user set via `kobweb.app.index.scriptAttributes`, if any. */
+    @get:Input
+    @get:Optional
+    abstract val userScriptType: Property<String>
 
     /** Where Kobweb told the bundler to write the site's script. */
     @get:Internal
@@ -68,6 +86,15 @@ abstract class KobwebVerifyBundleTask @Inject constructor(
         if (!bundleFile.exists()) {
             throw GradleException(
                 "e: This site's $env bundler ($bundlerName) didn't produce its script at \"$expectedScript\"."
+            )
+        }
+
+        val requiredType = bundlerScriptType.get().htmlAttribute
+        val userType = userScriptType.orNull
+        if (requiredType != null && userType != null && userType != requiredType) {
+            throw GradleException(
+                "e: `kobweb.app.index.scriptAttributes` sets the site script's type to \"$userType\", but this site's " +
+                    "$env bundler ($bundlerName) requires type=\"$requiredType\". Remove the \"type\" entry."
             )
         }
     }

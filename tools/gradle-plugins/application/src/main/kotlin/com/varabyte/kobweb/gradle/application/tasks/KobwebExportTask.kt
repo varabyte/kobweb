@@ -9,6 +9,8 @@ import com.microsoft.playwright.Tracing
 import com.varabyte.kobweb.common.navigation.BasePath
 import com.varabyte.kobweb.gradle.application.extensions.AppBlock
 import com.varabyte.kobweb.gradle.application.util.PlaywrightCache
+import com.varabyte.kobweb.gradle.application.util.htmlAttribute
+import com.varabyte.kobweb.gradle.core.bundler.ScriptType
 import com.varabyte.kobweb.gradle.core.tasks.KobwebTask
 import com.varabyte.kobweb.project.backend.AppBackendData
 import com.varabyte.kobweb.project.conf.KobwebConf
@@ -38,6 +40,7 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 import org.gradle.api.tasks.UntrackedTask
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -61,6 +64,19 @@ class KobwebExportConfInputs(
         script = kobwebConf.server.files.prod.script,
         api = kobwebConf.server.files.dev.api,
     )
+}
+
+/**
+ * Sets the `type` (or removes it, if null) of the `<script>` tag that loads the site's script.
+ *
+ * @return true if the tag's type changed.
+ */
+private fun Document.setScriptType(src: String, type: String?): Boolean {
+    val script = getElementsByAttributeValue("src", src).firstOrNull { it.tagName() == "script" } ?: return false
+    val currentType = if (script.hasAttr("type")) script.attr("type") else null
+    if (currentType == type) return false
+    if (type != null) script.attr("type", type) else script.removeAttr("type")
+    return true
 }
 
 private class PlaywrightWorker(private val basePath: BasePath, kobwebBrowser: KobwebBrowser, private val port: Int, private val timeout: Duration?, private val traceConfig: AppBlock.ExportBlock.TraceConfig?, browserPathOverride: String?, private val logger: Logger) : AutoCloseable {
@@ -93,7 +109,7 @@ private class PlaywrightWorker(private val basePath: BasePath, kobwebBrowser: Ko
         browser = browserType.launch(launchOptions)
     }
 
-    private fun Page.takeSnapshot(url: String): String {
+    private fun Page.takeSnapshot(url: String): Document {
         onPageError {
             logger.error(
                 "e: Route \"/${
@@ -138,11 +154,11 @@ private class PlaywrightWorker(private val basePath: BasePath, kobwebBrowser: Ko
             """.trimIndent()
         )
 
-        // Use Jsoup for pretty printing
-        return Jsoup.parse(content()).toString()
+        // Use Jsoup for pretty printing (and so callers can tweak the snapshot)
+        return Jsoup.parse(content())
     }
 
-    private fun Browser.takeSnapshot(route: String): String {
+    private fun Browser.takeSnapshot(route: String): Document {
         newContext().use { context ->
             timeout?.let { context.setDefaultTimeout(it.toDouble(DurationUnit.MILLISECONDS)) }
             val activeTraceConfig = traceConfig?.takeIf { it.filter(route) }
@@ -189,7 +205,7 @@ private class PlaywrightWorker(private val basePath: BasePath, kobwebBrowser: Ko
         }
     }
 
-    fun takeSnapshot(route: String): String {
+    fun takeSnapshot(route: String): Document {
         return browser.takeSnapshot(route)
     }
 
@@ -222,6 +238,15 @@ abstract class KobwebExportTask @Inject constructor(
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val publicResources: ConfigurableFileCollection
 
+    /** The prod bundler's script type. */
+    @get:Input
+    abstract val bundlerScriptType: Property<ScriptType>
+
+    /** The script type the user set via `kobweb.app.index.scriptAttributes`, if any. */
+    @get:Input
+    @get:Optional
+    abstract val userScriptType: Property<String>
+
     @OutputDirectory
     fun getSiteDir(): File {
         return projectLayout.projectDirectory.dir(confInputs.siteRoot).asFile
@@ -234,6 +259,15 @@ abstract class KobwebExportTask @Inject constructor(
     @TaskAction
     fun execute() {
         val siteLayout = siteLayout.get()
+        val basePath = BasePath(confInputs.basePath)
+        val scriptFile = projectLayout.projectDirectory.file(confInputs.script).asFile
+
+        // Pages are snapshotted from the dev server, so their `<script>` tag has the dev bundler's type, but the
+        // exported site will use the prod bundler's script, and the two bundlers' script types may differ.
+        val scriptSrc = basePath.prependTo("/${scriptFile.name}")
+        // The bundler's type always wins. If this conflicts with the user's value, the verify task will inform them.
+        val scriptTypeAttribute = bundlerScriptType.get().htmlAttribute ?: userScriptType.orNull
+
         // Sever should be running since "kobwebStart" is a prerequisite for this task
         val port = ServerStateFile(kobwebApplication.kobwebFolder).content!!.port
 
@@ -276,8 +310,6 @@ abstract class KobwebExportTask @Inject constructor(
             } else {
                 logger.lifecycle("\nUser indicated a $kobwebBrowser browser is located at \"${exportBlock.browserPath.get()}\". We therefore skipped the download step.\nIf your export fails, check that the path exists and that it is a $kobwebBrowser browser at that location.\nIf you need to change the browser type, you can set the `kobweb.app.export.browser` property in your build script.\nIf you need to change the browser path, you can set the `kobweb.app.export.browserPath` property in your build script.\nClearing the browser path will go back to auto-downloading an appropriate browser.")
             }
-
-            val basePath = BasePath(confInputs.basePath)
 
             val anyExported = AtomicBoolean(false)
             val timeExportStarted = TimeSource.Monotonic.markNow()
@@ -341,6 +373,8 @@ abstract class KobwebExportTask @Inject constructor(
                                 val snapshot: String
                                 val elapsedMs = measureTimeMillis {
                                     snapshot = worker.takeSnapshot(route)
+                                        .apply { val _ = setScriptType(scriptSrc, scriptTypeAttribute) }
+                                        .toString()
                                 }
 
                                 pagesRoot
@@ -408,16 +442,22 @@ abstract class KobwebExportTask @Inject constructor(
             if (isDirectory) return@visit
             // Drop the leading slash so we don't confuse File resolve logic
             val relativePath = relativePath.pathString.substringAfter("${publicPath.get()}/")
-            if (relativePath == "index.html" && siteLayout.isStatic) return@visit
-
-            (if (relativePath != "index.html") resourcesRoot else systemRoot)
-                .resolve(relativePath)
-                .let { destFile ->
+            if (relativePath == "index.html") {
+                if (siteLayout.isStatic) return@visit
+                val destFile = systemRoot.resolve(relativePath)
+                val index = Jsoup.parse(file, Charsets.UTF_8.name())
+                if (index.setScriptType(scriptSrc, scriptTypeAttribute)) {
+                    destFile.parentFile.mkdirs()
+                    destFile.writeText(index.toString())
+                } else {
                     file.copyTo(destFile, overwrite = true)
                 }
+                return@visit
+            }
+
+            file.copyTo(resourcesRoot.resolve(relativePath), overwrite = true)
         }
 
-        val scriptFile = projectLayout.projectDirectory.file(confInputs.script).asFile
         run {
             val destFile = systemRoot.resolve(scriptFile.name)
             scriptFile.copyTo(destFile, overwrite = true)

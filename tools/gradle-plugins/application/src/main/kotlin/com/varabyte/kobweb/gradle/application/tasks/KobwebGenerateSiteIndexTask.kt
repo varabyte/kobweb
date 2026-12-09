@@ -6,6 +6,7 @@ import com.varabyte.kobweb.gradle.application.extensions.AppBlock
 import com.varabyte.kobweb.gradle.application.extensions.index
 import com.varabyte.kobweb.gradle.application.extensions.interceptUrls
 import com.varabyte.kobweb.gradle.application.templates.createIndexFile
+import com.varabyte.kobweb.gradle.application.util.htmlAttribute
 import com.varabyte.kobweb.gradle.core.bundler.ScriptType
 import com.varabyte.kobweb.gradle.core.metadata.LibraryMetadata
 import com.varabyte.kobweb.gradle.core.util.HtmlUtil
@@ -23,7 +24,6 @@ import kotlinx.html.head
 import kotlinx.html.link
 import kotlinx.html.unsafe
 import kotlinx.serialization.json.Json
-import org.gradle.api.GradleException
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.RegularFile
 import org.gradle.api.provider.Property
@@ -78,7 +78,7 @@ abstract class KobwebGenerateSiteIndexTask @Inject constructor(
      * This can affect the attributes that the script tag will be generated with.
      */
     @get:Input
-    abstract val scriptType: Property<ScriptType>
+    abstract val bundlerScriptType: Property<ScriptType>
 
     // Intentionally don't use @CompileClasspath, we just want to know if things have changed at all as a signal to
     // search all jars.
@@ -348,20 +348,8 @@ abstract class KobwebGenerateSiteIndexTask @Inject constructor(
 
     private fun scriptAttributes(): Map<String, String> {
         val userAttributes = indexBlock.scriptAttributes.get()
-        return when (scriptType.get()) {
-            ScriptType.CLASSIC -> userAttributes
-            ScriptType.MODULE -> {
-                val userType = userAttributes["type"]
-                if (userType != null && userType != "module") {
-                    throw GradleException(
-                        "e: `kobweb.app.index.scriptAttributes` sets the site script's type to \"$userType\", but " +
-                            "this site's dev bundler produces an ES module, which must be loaded with type=\"module\". " +
-                            "Remove the \"type\" entry."
-                    )
-                }
-                userAttributes + ("type" to "module")
-            }
-        }
+        // The bundler's type always wins. If this conflicts with the user's value, the verify task will inform them.
+        return bundlerScriptType.get().htmlAttribute?.let { userAttributes + ("type" to it) } ?: userAttributes
     }
 
     @TaskAction

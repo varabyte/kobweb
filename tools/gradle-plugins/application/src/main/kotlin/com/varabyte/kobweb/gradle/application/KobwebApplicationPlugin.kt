@@ -5,6 +5,7 @@ import com.varabyte.kobweb.gradle.application.buildservices.KobwebTaskListener
 import com.varabyte.kobweb.gradle.application.extensions.app
 import com.varabyte.kobweb.gradle.application.extensions.createAppBlock
 import com.varabyte.kobweb.gradle.application.extensions.export
+import com.varabyte.kobweb.gradle.application.extensions.index
 import com.varabyte.kobweb.gradle.application.extensions.remoteDebugging
 import com.varabyte.kobweb.gradle.application.extensions.server
 import com.varabyte.kobweb.gradle.application.ksp.kspBackendFile
@@ -424,6 +425,8 @@ class KobwebApplicationPlugin @Inject constructor(
                             dependsOn(bundleTask)
                             environment = env
                             bundlerName = targetResolver.map { it.resolveBundler(env).name }
+                            bundlerScriptType = targetResolver.map { it.resolveBundler(env).scriptType }
+                            userScriptType = appBlock.index.scriptAttributes.getting("type")
                             bundleFile = targetResolver.flatMap { it.outputFile(env) }
                         }
                     }
@@ -441,8 +444,7 @@ class KobwebApplicationPlugin @Inject constructor(
                 // Kobweb works by always using the dev bundler to create the page in the first place. If the prod
                 // bundler ends up disagreeing on the script type (which could happen if using different bundler types
                 // for dev and for prod), then the export step will fix the discrepancy after taking a snapshot.
-                // TODO: The export logic is not written yet, just planned. Remove this todo once it is done.
-                scriptType = appBlock.bundlersBlock.dev.map { it.resolveBundler(ServerEnvironment.DEV).scriptType }
+                bundlerScriptType = appBlock.bundlersBlock.dev.map { it.resolveBundler(ServerEnvironment.DEV).scriptType }
             }
 
             kobwebStartTask.configure {
@@ -465,6 +467,8 @@ class KobwebApplicationPlugin @Inject constructor(
                         }
                     }
                 })
+                bundlerScriptType = appBlock.bundlersBlock.prod.map { it.resolveBundler(ServerEnvironment.PROD).scriptType }
+                userScriptType = appBlock.index.scriptAttributes.getting("type")
                 // Exporting ALWAYS spins up a dev server, so that way it loads the files it needs from dev locations
                 // before outputting them into a final prod folder.
                 check(env == ServerEnvironment.DEV)
