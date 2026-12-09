@@ -1,16 +1,16 @@
 package com.varabyte.kobwebx.gradle.bundlers.node
 
+import com.varabyte.kobweb.gradle.core.bundler.BundleMode
 import com.varabyte.kobweb.gradle.core.bundler.KobwebBundler
 import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlerContext
 import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlerResolver
 import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlers
 import com.varabyte.kobweb.gradle.core.bundler.ScriptType
+import com.varabyte.kobweb.gradle.core.bundler.toDisplayString
 import com.varabyte.kobweb.gradle.core.extensions.bundlers
 import com.varabyte.kobweb.gradle.core.extensions.kobwebBlock
 import com.varabyte.kobweb.gradle.core.kmp.JsTarget
 import com.varabyte.kobweb.gradle.core.kmp.buildTargets
-import com.varabyte.kobweb.gradle.core.util.toDisplayString
-import com.varabyte.kobweb.server.api.ServerEnvironment
 import org.gradle.api.GradleException
 import org.gradle.api.tasks.TaskProvider
 import org.gradle.kotlin.dsl.withType
@@ -40,8 +40,8 @@ abstract class NodeBundlers<T : NodeBundleTask>(
     private val taskClass: Class<T>,
     internal val npmPackageName: String = bundlerName,
 ) : KobwebBundlers {
-    override val dev = KobwebBundlerResolver { context -> context.toBundler(ServerEnvironment.DEV) }
-    override val prod = KobwebBundlerResolver { context -> context.toBundler(ServerEnvironment.PROD) }
+    override val dev = KobwebBundlerResolver { context -> context.toBundler(BundleMode.DEV) }
+    override val prod = KobwebBundlerResolver { context -> context.toBundler(BundleMode.PROD) }
 
     init {
         require(
@@ -52,23 +52,23 @@ abstract class NodeBundlers<T : NodeBundleTask>(
         }
     }
 
-    private fun KobwebBundlerContext.toBundler(env: ServerEnvironment): KobwebBundler {
+    private fun KobwebBundlerContext.toBundler(mode: BundleMode): KobwebBundler {
         // setUpNodeBundler registers the settings block, so its absence means the bundler's plugin wasn't applied
         if (project.kobwebBlock.bundlers.extensions.findByName(bundlerName) == null) {
             throw GradleException("e: To bundle with $bundlerName, apply its bundler plugin to ${project.path}.")
         }
 
-        return KobwebBundler(bundlerName, ScriptType.MODULE, bundleTask(env))
+        return KobwebBundler(bundlerName, ScriptType.MODULE, bundleTask(mode))
     }
 
-    /** Returns the task that bundles this project's JS for [env], registering it on first use. */
-    private fun KobwebBundlerContext.bundleTask(env: ServerEnvironment): TaskProvider<T> {
-        val taskName = "kobweb${bundlerName.replaceFirstChar { it.uppercase() }}${env.toDisplayString()}Bundle"
+    /** Returns the task that bundles this project's JS for [mode], registering it on first use. */
+    private fun KobwebBundlerContext.bundleTask(mode: BundleMode): TaskProvider<T> {
+        val taskName = "kobweb${bundlerName.replaceFirstChar { it.uppercase() }}${mode.toDisplayString()}Bundle"
         if (taskName in project.tasks.names) return project.tasks.named(taskName, taskClass)
 
         val outputFile = outputFile
         return project.tasks.register(taskName, taskClass) { task -> with(task) {
-            description = "Bundles this project's ${env.name.lowercase()} JS using $bundlerName"
+            description = "Bundles this project's ${mode.name.lowercase()} JS using $bundlerName"
 
             // KGP's npm and Node.js APIs only work once it has finished setting up the JS target, so query them here,
             // when the task is configured
@@ -76,9 +76,9 @@ abstract class NodeBundlers<T : NodeBundleTask>(
             val jsTarget = JsTarget(kotlinTarget)
             val npmProject = kotlinTarget.compilations.getByName("main").npmProject
 
-            val compileSyncTaskName = when (env) {
-                ServerEnvironment.DEV -> jsTarget.developmentExecutableCompileSync
-                ServerEnvironment.PROD -> jsTarget.productionExecutableCompileSync
+            val compileSyncTaskName = when (mode) {
+                BundleMode.DEV -> jsTarget.developmentExecutableCompileSync
+                BundleMode.PROD -> jsTarget.productionExecutableCompileSync
             }
             // This task doesn't read the sync task's output. However, KGP runs the sync after compiling
             // (via `finalizedBy`), at no particular time. And during a Kobweb export, which builds dev and then prod,
@@ -92,7 +92,7 @@ abstract class NodeBundlers<T : NodeBundleTask>(
             kotlinFiles.from(project.tasks.named(compileSyncTaskName, IncrementalSyncTask::class.java).get().from)
             entryFileName.set(npmProject.main.map { File(it).name })
             stagingDir.set(npmProject.dir.map { it.dir("kobweb/$taskName") })
-            environment.set(env)
+            this.mode.set(mode)
             this.outputFile.set(outputFile)
             sourceMapFile.set(project.layout.file(outputFile.map { it.asFile.resolveSibling("${it.asFile.name}.map") }))
         } }

@@ -1,9 +1,9 @@
 package com.varabyte.kobweb.gradle.application.tasks
 
 import com.varabyte.kobweb.gradle.application.util.htmlAttribute
+import com.varabyte.kobweb.gradle.core.bundler.BundleMode
 import com.varabyte.kobweb.gradle.core.bundler.ScriptType
 import com.varabyte.kobweb.project.conf.KobwebConf
-import com.varabyte.kobweb.server.api.ServerEnvironment
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
 import org.gradle.api.file.ProjectLayout
@@ -48,7 +48,7 @@ abstract class KobwebVerifyBundleTask @Inject constructor(
 
     /** Which bundle (and so which conf.yaml script path) this checks. */
     @get:Input
-    abstract val environment: Property<ServerEnvironment>
+    abstract val mode: Property<BundleMode>
 
     @get:Input
     abstract val bundlerName: Property<String>
@@ -68,13 +68,13 @@ abstract class KobwebVerifyBundleTask @Inject constructor(
     @TaskAction
     fun verify() {
         val projectDir = projectLayout.projectDirectory.asFile
-        val confScript = when (environment.get()) {
-            ServerEnvironment.DEV -> confInputs.devScript
-            ServerEnvironment.PROD -> confInputs.prodScript
+        val confScript = when (mode.get()) {
+            BundleMode.DEV -> confInputs.devScript
+            BundleMode.PROD -> confInputs.prodScript
         }
         val bundleFile = bundleFile.get().asFile
         val expectedScript = bundleFile.relativeTo(projectDir).invariantSeparatorsPath
-        val env = environment.get().name.lowercase() // Matches conf.yaml's names, e.g. `server.files.dev`
+        val env = mode.get().name.lowercase() // Matches conf.yaml's names, e.g. `server.files.dev`
         val bundlerName = bundlerName.get()
 
         if (projectDir.resolve(confScript).normalize() != bundleFile.normalize()) {

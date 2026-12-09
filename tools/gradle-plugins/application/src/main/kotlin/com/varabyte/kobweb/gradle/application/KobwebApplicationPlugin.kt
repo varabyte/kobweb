@@ -33,10 +33,12 @@ import com.varabyte.kobweb.gradle.application.tasks.KobwebUnpackServerJarTask
 import com.varabyte.kobweb.gradle.application.tasks.KobwebVerifyBundleConfInputs
 import com.varabyte.kobweb.gradle.application.tasks.KobwebVerifyBundleTask
 import com.varabyte.kobweb.gradle.core.KobwebCorePlugin
+import com.varabyte.kobweb.gradle.core.bundler.BundleMode
 import com.varabyte.kobweb.gradle.core.bundler.KobwebBundler
 import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlerContext
 import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlerResolver
 import com.varabyte.kobweb.gradle.core.bundler.WebpackBundlers
+import com.varabyte.kobweb.gradle.core.bundler.toDisplayString
 import com.varabyte.kobweb.gradle.core.extensions.kobwebBlock
 import com.varabyte.kobweb.gradle.core.kmp.JsTarget
 import com.varabyte.kobweb.gradle.core.kmp.JvmTarget
@@ -56,7 +58,6 @@ import com.varabyte.kobweb.gradle.core.util.hasDependencyNamed
 import com.varabyte.kobweb.gradle.core.util.isDescendantOf
 import com.varabyte.kobweb.gradle.core.util.kobwebCacheFile
 import com.varabyte.kobweb.gradle.core.util.namedOrNull
-import com.varabyte.kobweb.gradle.core.util.toDisplayString
 import com.varabyte.kobweb.project.KobwebFolder
 import com.varabyte.kobweb.project.conf.KobwebConf
 import com.varabyte.kobweb.project.conf.KobwebConfFile
@@ -380,64 +381,64 @@ class KobwebApplicationPlugin @Inject constructor(
             // (`build/kotlin-webpack/...`), and nearly every existing project still does. So when conf.yaml has such a
             // legacy path and the site still uses webpack, use that path, which is webpack's own output, unchanged.
             val moduleName = outputModuleName
-            fun KobwebConf.scriptPath(env: ServerEnvironment) = when (env) {
-                ServerEnvironment.DEV -> server.files.dev.script
-                ServerEnvironment.PROD -> server.files.prod.script
+            fun KobwebConf.scriptPath(mode: BundleMode) = when (mode) {
+                BundleMode.DEV -> server.files.dev.script
+                BundleMode.PROD -> server.files.prod.script
             }
-            fun KobwebBundlerResolver.outputFile(env: ServerEnvironment): Provider<RegularFile> {
-                val webpackResolver = when (env) {
-                    ServerEnvironment.DEV -> WebpackBundlers.dev
-                    ServerEnvironment.PROD -> WebpackBundlers.prod
+            fun KobwebBundlerResolver.outputFile(mode: BundleMode): Provider<RegularFile> {
+                val webpackResolver = when (mode) {
+                    BundleMode.DEV -> WebpackBundlers.dev
+                    BundleMode.PROD -> WebpackBundlers.prod
                 }
-                val scriptPath = kobwebConf.scriptPath(env)
+                val scriptPath = kobwebConf.scriptPath(mode)
                 // We spot a legacy path with a webpack substring as a heuristic. It should be good enough and avoids us
                 // attempting to duplicate a full path that comes from KGP.
                 return if (this === webpackResolver && "webpack" in scriptPath) {
                     project.provider { project.layout.projectDirectory.file(scriptPath) }
                 } else {
-                    val bundleDirName = env.name.lowercase()
+                    val bundleDirName = mode.name.lowercase()
                     project.layout.buildDirectory.file(moduleName.map { "kobweb/bundle/$bundleDirName/$it.js" })
                 }
             }
 
             // Memoized. Resolving may have Gradle side effects (like registering tasks) so should only happen once.
-            val resolvedBundlers = mutableMapOf<ServerEnvironment, KobwebBundler>()
-            fun KobwebBundlerResolver.resolveBundler(env: ServerEnvironment): KobwebBundler =
-                resolvedBundlers.getOrPut(env) { resolve(KobwebBundlerContext(project, outputFile(env))) }
+            val resolvedBundlers = mutableMapOf<BundleMode, KobwebBundler>()
+            fun KobwebBundlerResolver.resolveBundler(mode: BundleMode): KobwebBundler =
+                resolvedBundlers.getOrPut(mode) { resolve(KobwebBundlerContext(project, outputFile(mode))) }
 
             fun TaskContainer.registerBundleTasks(
-                env: ServerEnvironment,
+                mode: BundleMode,
                 targetResolver: Provider<KobwebBundlerResolver>,
             ): TaskProvider<KobwebVerifyBundleTask> {
-                val envName = env.name.lowercase()
+                val modeName = mode.name.lowercase()
 
-                val bundleTaskName = "kobweb${env.toDisplayString()}AppBundle"
-                val verifyTaskName = "kobwebVerify${env.toDisplayString()}AppBundle"
+                val bundleTaskName = "kobweb${mode.toDisplayString()}AppBundle"
+                val verifyTaskName = "kobwebVerify${mode.toDisplayString()}AppBundle"
 
                 // A lifecycle task, so users have one name to run regardless of which bundler is configured
                 val bundleTask = register(bundleTaskName) {
                     group = "kobweb"
-                    description = "Bundles this site's JS for ${envName}, using the configured bundler"
-                    dependsOn(targetResolver.map { it.resolveBundler(env).task })
+                    description = "Bundles this site's JS for ${modeName}, using the configured bundler"
+                    dependsOn(targetResolver.map { it.resolveBundler(mode).task })
                 }
                 return register<KobwebVerifyBundleTask>(verifyTaskName, KobwebVerifyBundleConfInputs(kobwebConf))
                     .apply {
                         configure {
                             dependsOn(bundleTask)
-                            environment = env
-                            bundlerName = targetResolver.map { it.resolveBundler(env).name }
-                            bundlerScriptType = targetResolver.map { it.resolveBundler(env).scriptType }
+                            this.mode = mode
+                            bundlerName = targetResolver.map { it.resolveBundler(mode).name }
+                            bundlerScriptType = targetResolver.map { it.resolveBundler(mode).scriptType }
                             userScriptType = appBlock.index.scriptAttributes.getting("type")
-                            bundleFile = targetResolver.flatMap { it.outputFile(env) }
+                            bundleFile = targetResolver.flatMap { it.outputFile(mode) }
                         }
                     }
             }
             val kobwebVerifyDevelopmentAppBundleTask = project.tasks.registerBundleTasks(
-                ServerEnvironment.DEV,
+                BundleMode.DEV,
                 appBlock.bundlersBlock.dev,
             )
             val kobwebVerifyProductionAppBundleTask = project.tasks.registerBundleTasks(
-                ServerEnvironment.PROD,
+                BundleMode.PROD,
                 appBlock.bundlersBlock.prod,
             )
 
@@ -445,7 +446,7 @@ class KobwebApplicationPlugin @Inject constructor(
                 // Kobweb works by always using the dev bundler to create the page in the first place. If the prod
                 // bundler ends up disagreeing on the script type (which could happen if using different bundler types
                 // for dev and for prod), then the export step will fix the discrepancy after taking a snapshot.
-                bundlerScriptType = appBlock.bundlersBlock.dev.map { it.resolveBundler(ServerEnvironment.DEV).scriptType }
+                bundlerScriptType = appBlock.bundlersBlock.dev.map { it.resolveBundler(BundleMode.DEV).scriptType }
             }
 
             kobwebStartTask.configure {
@@ -468,7 +469,7 @@ class KobwebApplicationPlugin @Inject constructor(
                         }
                     }
                 })
-                bundlerScriptType = appBlock.bundlersBlock.prod.map { it.resolveBundler(ServerEnvironment.PROD).scriptType }
+                bundlerScriptType = appBlock.bundlersBlock.prod.map { it.resolveBundler(BundleMode.PROD).scriptType }
                 userScriptType = appBlock.index.scriptAttributes.getting("type")
                 // Exporting ALWAYS spins up a dev server, so that way it loads the files it needs from dev locations
                 // before outputting them into a final prod folder.

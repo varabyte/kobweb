@@ -1,6 +1,6 @@
 package com.varabyte.kobwebx.gradle.bundlers.node
 
-import com.varabyte.kobweb.server.api.ServerEnvironment
+import com.varabyte.kobweb.gradle.core.bundler.BundleMode
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
@@ -72,9 +72,9 @@ abstract class NodeBundleTask @Inject constructor(
     @get:Internal
     abstract val stagingDir: DirectoryProperty
 
-    /** The environment to bundle for, which [script] decides how to honor, e.g. by minifying for production. */
+    /** The mode to bundle for, which [script] decides how to honor, e.g. by minifying for production. */
     @get:Input
-    abstract val environment: Property<ServerEnvironment>
+    abstract val mode: Property<BundleMode>
 
     /** The bundle to write, at the path Kobweb chooses (see `KobwebBundlerContext.outputFile`). */
     @get:OutputFile
@@ -119,7 +119,7 @@ abstract class NodeBundleTask @Inject constructor(
                 scriptFile.absolutePath,
                 kotlinDir.resolve(entryFileName.get()).absolutePath,
                 output.absolutePath,
-                (environment.get() == ServerEnvironment.PROD).toString(),
+                (mode.get() == BundleMode.PROD).toString(),
             )
         }
     }
