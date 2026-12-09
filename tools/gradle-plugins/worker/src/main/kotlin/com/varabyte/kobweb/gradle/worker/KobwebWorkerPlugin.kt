@@ -15,7 +15,6 @@ import com.varabyte.kobweb.gradle.core.util.configureHackWorkaroundSinceWebpackT
 import com.varabyte.kobweb.gradle.core.util.generateModuleMetadataFor
 import com.varabyte.kobweb.gradle.core.util.suggestKobwebProjectName
 import com.varabyte.kobweb.gradle.worker.extensions.createWorkerBlock
-import com.varabyte.kobweb.gradle.worker.extensions.worker
 import com.varabyte.kobweb.gradle.worker.tasks.KobwebGenerateWorkerMetadataTask
 import com.varabyte.kobweb.gradle.worker.tasks.KobwebVerifyBundleTask
 import com.varabyte.kobweb.ksp.KOBWEB_METADATA_WORKER_SUBFOLDER
@@ -41,7 +40,7 @@ class KobwebWorkerPlugin : Plugin<Project> {
         project.applyKspPlugin()
         project.tasks.withType<KotlinWebpack>().configureHackWorkaroundSinceWebpackTaskIsBrokenInContinuousMode()
 
-        project.kobwebBlock.apply {
+        val workerBlock = project.kobwebBlock.run {
             kspProcessorDependency.convention("com.varabyte.kobweb:kobweb-ksp-worker-processor:${KobwebVersionUtil.version}")
             createWorkerBlock(project)
         }
@@ -58,12 +57,12 @@ class KobwebWorkerPlugin : Plugin<Project> {
                 // Workers are (at the moment) always bundled for production, even when the site runs in dev mode. The
                 // script ships inside this module's jar, which can't know which environment the consuming site will
                 // run in.
-                project.kobwebBlock.worker.name.map { "kobweb/bundle/prod/$it.js" }
+                workerBlock.name.map { "kobweb/bundle/prod/$it.js" }
             )
             // `by lazy`, here, as resolving may have Gradle side effects (like registering tasks) so it should only
             // happen once.
             val bundler by lazy {
-                project.kobwebBlock.worker.bundler.get().resolve(KobwebBundlerContext(project, bundleFile))
+                workerBlock.bundler.get().resolve(KobwebBundlerContext(project, bundleFile))
             }
 
             project.addKspDependency(jsTarget)
@@ -72,11 +71,11 @@ class KobwebWorkerPlugin : Plugin<Project> {
             project.addKspArgument(KSP_WORKER_SCRIPT_TYPE_KEY, project.provider { bundler.scriptType.name.lowercase() })
             project.configureKspTask(jsTarget) {
                 project.addKspArguments(
-                    KSP_WORKER_OUTPUT_PATH_KEY to "${project.suggestKobwebProjectName()}/${project.kobwebBlock.worker.name.get()}.js",
+                    KSP_WORKER_OUTPUT_PATH_KEY to "${project.suggestKobwebProjectName()}/${workerBlock.name.get()}.js",
                 )
-                if (project.kobwebBlock.worker.fqcn.isPresent) {
+                if (workerBlock.fqcn.isPresent) {
                     project.addKspArguments(
-                        KSP_WORKER_FQCN_KEY to project.kobwebBlock.worker.fqcn.get(),
+                        KSP_WORKER_FQCN_KEY to workerBlock.fqcn.get(),
                     )
                 }
             }

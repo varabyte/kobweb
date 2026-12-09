@@ -72,6 +72,6 @@ abstract class WorkerBlock @Inject constructor(project: Project) {
 val KobwebBlock.worker: WorkerBlock
     get() = extensions.getByType<WorkerBlock>()
 
-internal fun KobwebBlock.createWorkerBlock(project: Project) {
-    extensions.create<WorkerBlock>("worker", project)
+internal fun KobwebBlock.createWorkerBlock(project: Project): WorkerBlock {
+    return extensions.create<WorkerBlock>("worker", project)
 }
