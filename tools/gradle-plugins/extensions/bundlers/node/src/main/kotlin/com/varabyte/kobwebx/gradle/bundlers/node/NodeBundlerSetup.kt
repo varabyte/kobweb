@@ -14,8 +14,9 @@ import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
 /**
  * Sets up a Node.js-based bundler plugin once the Kobweb core plugin is applied.
  *
- * This registers [blockClass] as `kobweb.bundlers.<bundlerName>`, installs the bundler's npm package at the version
- * it configures, and makes [bundlers] this project's default (see `kobweb.bundlers.default`).
+ * This registers [blockClass] as `kobweb.bundlers.<bundlerName>`, installs the bundler's npm packages at the versions
+ * it configures (see [NodeBundlerBlock.version] and `NodeBundlerBlock.extraNpmPackages`), and makes [bundlers] this
+ * project's default (see `kobweb.bundlers.default`).
  *
  * Taking over the default means most users can apply a single bundler plugin and be done. If several are applied, the
  * last one wins, and users can always choose explicitly via `kobweb.bundlers.default` or `kobweb.app.bundlers`.
@@ -24,6 +25,9 @@ fun <B : NodeBundlerBlock> Project.setUpNodeBundler(blockClass: Class<B>, bundle
     plugins.withType(KobwebCorePlugin::class.java) {
         val block = kobwebBlock.bundlers.extensions.create(bundlers.bundlerName, blockClass)
         addBundlerNpmDependency(bundlers.npmPackageName, block.version)
+        block.extraNpmPackagesToInstall.forEach { [npmPackageName, version] ->
+            addBundlerNpmDependency(npmPackageName, version)
+        }
         kobwebBlock.bundlers.default.set(bundlers)
     }
 }

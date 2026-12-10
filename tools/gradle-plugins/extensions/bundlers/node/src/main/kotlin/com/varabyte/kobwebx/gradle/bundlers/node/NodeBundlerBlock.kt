@@ -3,6 +3,7 @@
 package com.varabyte.kobwebx.gradle.bundlers.node
 
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.Provider
 
 /**
  * Settings shared by all Node.js-based bundlers.
@@ -29,6 +30,13 @@ abstract class NodeBundlerBlock(defaultVersion: String) {
      * APIs between versions.
      */
     abstract val version: Property<String>
+
+    /**
+     * npm packages the bundler's script needs besides the bundler itself, mapped to their versions.
+     */
+    protected open val extraNpmPackages: Map<String, Provider<String>> get() = emptyMap()
+
+    internal val extraNpmPackagesToInstall get() = extraNpmPackages
 
     init {
         version.convention(defaultVersion)
