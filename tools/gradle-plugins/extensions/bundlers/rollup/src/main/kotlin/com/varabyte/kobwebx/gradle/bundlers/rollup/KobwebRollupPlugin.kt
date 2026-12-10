@@ -2,12 +2,10 @@
 
 package com.varabyte.kobwebx.gradle.bundlers.rollup
 
-import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlerPlugin
 import com.varabyte.kobweb.gradle.core.extensions.BundlerSettingsBlock
 import com.varabyte.kobwebx.gradle.bundlers.node.NodeBundlerBlock
+import com.varabyte.kobwebx.gradle.bundlers.node.NodeBundlerPlugin
 import com.varabyte.kobwebx.gradle.bundlers.node.NodeBundlers
-import com.varabyte.kobwebx.gradle.bundlers.node.setUpNodeBundler
-import org.gradle.api.Project
 import org.gradle.api.provider.Property
 import org.gradle.kotlin.dsl.getByType
 
@@ -18,11 +16,7 @@ import org.gradle.kotlin.dsl.getByType
  * The bundler can be configured via `kobweb { bundlers { rollup { ... } } }`.
  */
 @Suppress("unused") // Found by Gradle via reflection
-class KobwebRollupPlugin : KobwebBundlerPlugin() {
-    override fun onApply(project: Project) {
-        project.setUpNodeBundler(RollupBlock::class.java, RollupBundlers)
-    }
-}
+class KobwebRollupPlugin : NodeBundlerPlugin(RollupBlock::class.java, RollupBundlers)
 
 /**
  * Settings for the Rollup bundler, configured via `kobweb { bundlers { rollup { ... } } }`.

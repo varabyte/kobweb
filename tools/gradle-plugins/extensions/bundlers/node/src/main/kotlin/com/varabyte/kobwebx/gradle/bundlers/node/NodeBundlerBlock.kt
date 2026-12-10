@@ -10,7 +10,7 @@ import org.gradle.api.provider.Provider
  *
  * For example, `kobweb { bundlers { esbuild { version = "0.28.2" } } }`.
  *
- * Implementers should extend this, optionally adding more properties, and pass their subclass to [setUpNodeBundler],
+ * Implementers should extend this, optionally adding more properties, and pass their subclass to [NodeBundlerPlugin],
  * which registers it. A typed accessor lets build scripts reach it:
  *
  * ```

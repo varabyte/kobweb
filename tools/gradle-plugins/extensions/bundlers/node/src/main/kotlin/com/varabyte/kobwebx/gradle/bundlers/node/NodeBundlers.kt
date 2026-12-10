@@ -30,7 +30,7 @@ import java.io.File
  * object MyBundlers : NodeBundlers<MyBundleTask>("myBundler", MyBundleTask::class.java)
  * ```
  *
- * These only work in projects where a plugin has called [setUpNodeBundler] with them.
+ * These only work in projects where their [NodeBundlerPlugin] is applied.
  *
  * @param bundlerName A short identifier for the bundler, which names its settings block and tasks, so it must be a
  *   valid Java identifier, e.g. "esbuild" results in `kobweb.bundlers.esbuild` and `kobwebEsbuildDevelopmentBundle`.
@@ -55,7 +55,7 @@ abstract class NodeBundlers<T : NodeBundleTask>(
     }
 
     private fun KobwebBundlerContext.toBundler(mode: BundleMode): KobwebBundler {
-        // setUpNodeBundler registers the settings block, so its absence means the bundler's plugin wasn't applied
+        // NodeBundlerPlugin registers the settings block, so its absence means the bundler's plugin wasn't applied
         if (project.kobwebBlock.extensions.getByType<BundlerSettingsBlock>().extensions.findByName(bundlerName) == null) {
             throw GradleException("e: To bundle with $bundlerName, apply its bundler plugin to ${project.path}.")
         }
