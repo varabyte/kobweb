@@ -16,6 +16,7 @@ import org.gradle.api.tasks.TaskProvider
 import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsPlugin
+import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsRootPlugin
 import org.jetbrains.kotlin.gradle.targets.js.npm.npmProject
 import org.jetbrains.kotlin.gradle.tasks.IncrementalSyncTask
 import java.io.File
@@ -86,7 +87,13 @@ abstract class NodeBundlers<T : NodeBundleTask>(
             // webpack is bundling with dev ones. Depending on it here (as KGP's own webpack tasks do) makes the sync
             // task run before this task runs instead.
             dependsOn(compileSyncTaskName)
-            dependsOn(":kotlinNpmInstall")
+            val nodeJsRoot = NodeJsRootPlugin.apply(project.rootProject)
+            dependsOn(nodeJsRoot.npmInstallTaskProvider)
+            // Like KGP's own tasks that use npm packages (e.g. webpack), depend on the package manager's post-install
+            // tasks too, e.g. storing the lockfile into `kotlin-js-store/`. Otherwise, builds that bundle without webpack
+            // would never run them. Without a stored lockfile, installs aren't pinned and, after a clean, take much
+            // longer, as every package has to get resolved again.
+            dependsOn(nodeJsRoot.packageManagerExtension.flatMap { it.postInstallTasks })
             nodeExecutable.set(NodeJsPlugin.apply(project).executable)
             npmLockFiles.from(
                 npmProject.nodeModulesDir.map { it.asFile.resolveSibling("yarn.lock") },
