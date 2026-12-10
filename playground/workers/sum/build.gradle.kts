@@ -4,8 +4,8 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlinx.serialization)
     id("com.varabyte.kobweb.worker")
-    // Bundle with Vite rather than webpack, so the playground exercises a second Node.js-based bundler
-    id("com.varabyte.kobwebx.bundlers.vite")
+    // Bundle with Rolldown rather than webpack, so the playground exercises a second Node.js-based bundler
+    id("com.varabyte.kobwebx.bundlers.rolldown")
 }
 
 group = "playground.worker"

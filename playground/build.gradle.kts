@@ -6,5 +6,5 @@ plugins {
     id("com.varabyte.kobweb.worker") apply false
     id("com.varabyte.kobwebx.markdown") apply false
     id("com.varabyte.kobwebx.bundlers.esbuild") apply false
-    id("com.varabyte.kobwebx.bundlers.vite") apply false
+    id("com.varabyte.kobwebx.bundlers.rolldown") apply false
 }

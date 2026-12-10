@@ -50,7 +50,7 @@ abstract class NodeBundlers<T : NodeBundleTask>(
             bundlerName.isNotEmpty() && Character.isJavaIdentifierStart(bundlerName.first()) &&
                 bundlerName.drop(1).all(Character::isJavaIdentifierPart)
         ) {
-            "Bundler name \"$bundlerName\" must be a valid Java identifier, e.g. \"esbuild\" or \"vite\"."
+            "Bundler name \"$bundlerName\" must be a valid Java identifier, e.g. \"esbuild\" or \"rolldown\"."
         }
     }
 

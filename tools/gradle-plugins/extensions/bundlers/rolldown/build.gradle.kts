@@ -18,11 +18,11 @@ dependencies {
 
 gradlePlugin {
     plugins {
-        create("kobwebxBundlersVite") {
-            id = "com.varabyte.kobwebx.bundlers.vite"
-            displayName = "Kobwebx Vite Bundler Plugin"
-            description = "Lets a Kobweb project bundle its JS with Vite."
-            implementationClass = "com.varabyte.kobwebx.gradle.bundlers.vite.KobwebVitePlugin"
+        create("kobwebxBundlersRolldown") {
+            id = "com.varabyte.kobwebx.bundlers.rolldown"
+            displayName = "Kobwebx Rolldown Bundler Plugin"
+            description = "Lets a Kobweb project bundle its JS with Rolldown."
+            implementationClass = "com.varabyte.kobwebx.gradle.bundlers.rolldown.KobwebRolldownPlugin"
 
             kobwebPublication {
                 artifactName.set(this@create.displayName)
