@@ -39,6 +39,7 @@ import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlerContext
 import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlerResolver
 import com.varabyte.kobweb.gradle.core.bundler.WebpackBundlers
 import com.varabyte.kobweb.gradle.core.bundler.toDisplayString
+import com.varabyte.kobweb.gradle.core.extensions.BundlerSettingsBlock
 import com.varabyte.kobweb.gradle.core.extensions.kobwebBlock
 import com.varabyte.kobweb.gradle.core.kmp.JsTarget
 import com.varabyte.kobweb.gradle.core.kmp.JvmTarget
@@ -118,7 +119,8 @@ class KobwebApplicationPlugin @Inject constructor(
         }
 
         val kobwebBlock = project.kobwebBlock
-        val appBlock = kobwebBlock.createAppBlock(project.providers, kobwebFolder, kobwebConf)
+        val bundlerSettings = BundlerSettingsBlock.createIn(kobwebBlock)
+        val appBlock = kobwebBlock.createAppBlock(project.providers, kobwebFolder, kobwebConf, bundlerSettings)
 
         val env =
             project.findProperty("kobwebEnv")?.let { ServerEnvironment.valueOf(it.toString()) } ?: ServerEnvironment.DEV

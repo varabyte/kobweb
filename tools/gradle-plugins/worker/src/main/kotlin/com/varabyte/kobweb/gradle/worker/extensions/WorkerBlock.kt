@@ -3,13 +3,14 @@
 package com.varabyte.kobweb.gradle.worker.extensions
 
 import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlerResolver
+import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlers
 import com.varabyte.kobweb.gradle.core.bundler.WebpackBundlers
+import com.varabyte.kobweb.gradle.core.extensions.BundlerSettingsBlock
 import com.varabyte.kobweb.gradle.core.extensions.KobwebBlock
-import com.varabyte.kobweb.gradle.core.extensions.bundlers
-import com.varabyte.kobweb.gradle.core.extensions.kobwebBlock
 import com.varabyte.kobweb.gradle.worker.util.suggestWorkerName
 import org.gradle.api.Project
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.Provider
 import org.gradle.kotlin.dsl.create
 import org.gradle.kotlin.dsl.getByType
 import javax.inject.Inject
@@ -17,7 +18,7 @@ import javax.inject.Inject
 /**
  * A sub-block for defining all properties relevant to a Kobweb worker.
  */
-abstract class WorkerBlock @Inject constructor(project: Project) {
+abstract class WorkerBlock @Inject constructor(project: Project, defaultBundlers: Provider<KobwebBundlers>) {
     /**
      * The development name you'd like to use to represent this project.
      *
@@ -65,13 +66,13 @@ abstract class WorkerBlock @Inject constructor(project: Project) {
 
     init {
         name.convention(project.suggestWorkerName())
-        bundler.convention(project.kobwebBlock.bundlers.default.map { it.prod })
+        bundler.convention(defaultBundlers.map { it.prod })
     }
 }
 
 val KobwebBlock.worker: WorkerBlock
     get() = extensions.getByType<WorkerBlock>()
 
-internal fun KobwebBlock.createWorkerBlock(project: Project): WorkerBlock {
-    return extensions.create<WorkerBlock>("worker", project)
+internal fun KobwebBlock.createWorkerBlock(project: Project, bundlerSettings: BundlerSettingsBlock): WorkerBlock {
+    return extensions.create<WorkerBlock>("worker", project, bundlerSettings.default)
 }

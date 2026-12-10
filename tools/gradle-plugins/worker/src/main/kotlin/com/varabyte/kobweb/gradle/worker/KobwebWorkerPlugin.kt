@@ -2,6 +2,7 @@ package com.varabyte.kobweb.gradle.worker
 
 import com.varabyte.kobweb.gradle.core.KobwebCorePlugin
 import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlerContext
+import com.varabyte.kobweb.gradle.core.extensions.BundlerSettingsBlock
 import com.varabyte.kobweb.gradle.core.extensions.kobwebBlock
 import com.varabyte.kobweb.gradle.core.kmp.JsTarget
 import com.varabyte.kobweb.gradle.core.kmp.buildTargets
@@ -42,7 +43,7 @@ class KobwebWorkerPlugin : Plugin<Project> {
 
         val workerBlock = project.kobwebBlock.run {
             kspProcessorDependency.convention("com.varabyte.kobweb:kobweb-ksp-worker-processor:${KobwebVersionUtil.version}")
-            createWorkerBlock(project)
+            createWorkerBlock(project, BundlerSettingsBlock.createIn(this))
         }
 
         val kobwebGenerateWorkerMetadataTask =

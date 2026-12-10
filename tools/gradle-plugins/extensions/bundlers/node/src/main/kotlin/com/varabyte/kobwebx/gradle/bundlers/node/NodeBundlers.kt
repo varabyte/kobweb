@@ -7,12 +7,13 @@ import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlerResolver
 import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlers
 import com.varabyte.kobweb.gradle.core.bundler.ScriptType
 import com.varabyte.kobweb.gradle.core.bundler.toDisplayString
-import com.varabyte.kobweb.gradle.core.extensions.bundlers
+import com.varabyte.kobweb.gradle.core.extensions.BundlerSettingsBlock
 import com.varabyte.kobweb.gradle.core.extensions.kobwebBlock
 import com.varabyte.kobweb.gradle.core.kmp.JsTarget
 import com.varabyte.kobweb.gradle.core.kmp.buildTargets
 import org.gradle.api.GradleException
 import org.gradle.api.tasks.TaskProvider
+import org.gradle.kotlin.dsl.getByType
 import org.gradle.kotlin.dsl.withType
 import org.jetbrains.kotlin.gradle.targets.js.ir.KotlinJsIrTarget
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsPlugin
@@ -55,7 +56,7 @@ abstract class NodeBundlers<T : NodeBundleTask>(
 
     private fun KobwebBundlerContext.toBundler(mode: BundleMode): KobwebBundler {
         // setUpNodeBundler registers the settings block, so its absence means the bundler's plugin wasn't applied
-        if (project.kobwebBlock.bundlers.extensions.findByName(bundlerName) == null) {
+        if (project.kobwebBlock.extensions.getByType<BundlerSettingsBlock>().extensions.findByName(bundlerName) == null) {
             throw GradleException("e: To bundle with $bundlerName, apply its bundler plugin to ${project.path}.")
         }
 

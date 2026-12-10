@@ -1,10 +1,10 @@
 package com.varabyte.kobwebx.gradle.bundlers.vite
 
+import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlerPlugin
 import com.varabyte.kobweb.gradle.core.extensions.BundlerSettingsBlock
 import com.varabyte.kobwebx.gradle.bundlers.node.NodeBundlerBlock
 import com.varabyte.kobwebx.gradle.bundlers.node.NodeBundlers
 import com.varabyte.kobwebx.gradle.bundlers.node.setUpNodeBundler
-import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.getByType
 
@@ -14,8 +14,8 @@ import org.gradle.kotlin.dsl.getByType
  * The bundler can be configured via `kobweb { bundlers { vite { ... } } }`.
  */
 @Suppress("unused") // Found by Gradle via reflection
-class KobwebVitePlugin : Plugin<Project> {
-    override fun apply(project: Project) {
+class KobwebVitePlugin : KobwebBundlerPlugin() {
+    override fun onApply(project: Project) {
         project.setUpNodeBundler(ViteBlock::class.java, ViteBundlers)
     }
 }

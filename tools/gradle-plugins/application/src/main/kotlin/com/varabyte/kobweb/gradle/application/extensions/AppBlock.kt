@@ -9,8 +9,8 @@ import com.varabyte.kobweb.gradle.core.bundler.KobwebBundler
 import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlerResolver
 import com.varabyte.kobweb.gradle.core.bundler.KobwebBundlers
 import com.varabyte.kobweb.gradle.core.bundler.WebpackBundlers
+import com.varabyte.kobweb.gradle.core.extensions.BundlerSettingsBlock
 import com.varabyte.kobweb.gradle.core.extensions.KobwebBlock
-import com.varabyte.kobweb.gradle.core.extensions.bundlers
 import com.varabyte.kobweb.gradle.core.util.HtmlUtil
 import com.varabyte.kobweb.project.KobwebFolder
 import com.varabyte.kobweb.project.conf.KobwebConf
@@ -792,8 +792,13 @@ val AppBlock.ServerBlock.remoteDebugging: AppBlock.ServerBlock.RemoteDebuggingBl
 val KobwebBlock.app: AppBlock
     get() = extensions.getByType<AppBlock>()
 
-internal fun KobwebBlock.createAppBlock(providers: ProviderFactory, kobwebFolder: KobwebFolder, conf: KobwebConf): AppBlock {
-    return extensions.create<AppBlock>("app", providers, kobwebFolder, conf, baseGenDir, bundlers.default)
+internal fun KobwebBlock.createAppBlock(
+    providers: ProviderFactory,
+    kobwebFolder: KobwebFolder,
+    conf: KobwebConf,
+    bundlerSettings: BundlerSettingsBlock,
+): AppBlock {
+    return extensions.create<AppBlock>("app", providers, kobwebFolder, conf, baseGenDir, bundlerSettings.default)
 }
 
 fun AppBlock.IndexBlock.excludeAllHtmlFromDependencies() {
