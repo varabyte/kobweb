@@ -288,7 +288,7 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
                         currId
                     }
                     headingIds[heading] = id
-                    append("(attrs = { id(\"$id\") })")
+                    append("(attrs = { id(\"${id.escapeSingleQuotedText()}\") })")
                 }
             }
         }

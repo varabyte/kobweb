@@ -127,6 +127,24 @@ class DefaultHandlersTest {
         )
     }
 
+    // Handler under test: heading
+    @Test
+    fun `heading ids escape quotes, backslashes and dollars`() {
+        val output = fixture.renderMarkdown(
+            """# Pay "$5" to repair C:\pics""",
+            filePath = "Escaped.md",
+            route = null,
+            funName = "Escaped",
+            configureHandlers = { idGenerator.set { text -> text } },
+        )
+
+        output.assertContainsKotlin(
+            $$"""
+            org.jetbrains.compose.web.dom.H1(attrs = { id("Pay \"${'$'}5\" to repair C:\\pics") }) {
+            """
+        )
+    }
+
     // Handler under test: a
     @Test
     fun `renders links with Silk only when it is available`() {
