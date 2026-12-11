@@ -13,6 +13,7 @@ import com.varabyte.kobwebx.gradle.markdown.util.escapeDollars
 import com.varabyte.kobwebx.gradle.markdown.util.escapeNewLines
 import com.varabyte.kobwebx.gradle.markdown.util.escapeQuotes
 import com.varabyte.kobwebx.gradle.markdown.util.escapeTripleQuotes
+import com.varabyte.kobwebx.gradle.markdown.util.IdDeduplicator
 import com.varabyte.kobwebx.gradle.markdown.util.nestedLiteral
 import org.commonmark.ext.gfm.tables.TableBlock
 import org.commonmark.ext.gfm.tables.TableBody
@@ -100,6 +101,9 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
          * Using this instead of `project.group` avoids conflicting with the Gradle build cache.
          */
         val ProjectGroup = Key.create<String>("md.project.group")
+
+        /** Key used to fetch the deduplicator that keeps generated HTML IDs unique across the page. */
+        internal val IdDeduplicator = Key.create<IdDeduplicator>("md.id.deduplicator")
     }
 
     /**
@@ -275,19 +279,11 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
             buildString {
                 append("$JB_DOM.H${heading.level}")
                 if (generateHeaderIds.get()) {
-                    val text = heading.nestedLiteral
-                    val headingIds = data.computeIfAbsent(DataKeys.HeadingIds) { mutableMapOf() }
-                    val id = run {
-                        val baseId = idGenerator.get().invoke(text)
-                        var currId = baseId
-                        var count = 2
-                        while (headingIds.containsValue(currId)) {
-                            currId = "$baseId-$count"
-                            ++count
-                        }
-                        currId
+                    val deduplicator = data.computeIfAbsent(DataKeys.IdDeduplicator) {
+                        IdDeduplicator(produceSuffix = { "-$it" })
                     }
-                    headingIds[heading] = id
+                    val id = deduplicator.deduplicate(idGenerator.get().invoke(heading.nestedLiteral))
+                    data.computeIfAbsent(DataKeys.HeadingIds) { mutableMapOf() }[heading] = id
                     append("(attrs = { id(\"${id.escapeSingleQuotedText()}\") })")
                 }
             }
