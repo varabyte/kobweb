@@ -2,11 +2,15 @@
 
 package com.varabyte.kobwebx.gradle.markdown.handlers
 
+import com.varabyte.kobweb.gradle.core.util.Reporter
 import com.varabyte.kobwebx.gradle.markdown.MarkdownRenderFixture
 import com.varabyte.kobwebx.gradle.markdown.TRIPLE_QUOTE
 import com.varabyte.kobwebx.gradle.markdown.assertContainsKotlin
+import com.varabyte.truthish.assertThat
+import com.varabyte.truthish.assertions.containsExactly
 import org.junit.Rule
 import org.junit.Test
+import kotlin.test.fail
 
 class DefaultHandlersTest {
     @get:Rule
@@ -79,6 +83,45 @@ class DefaultHandlersTest {
         output.assertContainsKotlin(
             """
             org.jetbrains.compose.web.dom.H1(attrs = { id("using-modifiers") }) {
+            """
+        )
+    }
+
+    // Handler under test: heading
+    @Test
+    fun `warns about empty heading ids`() {
+        val warnings = mutableListOf<String>()
+        val output = fixture.renderMarkdown(
+            """
+            # 🎉
+
+            # ???
+            """,
+            filePath = "Hello.md",
+            route = null,
+            funName = "Hello",
+            reporter = object : Reporter {
+                override fun error(message: String) = fail(message)
+                override fun warn(message: String) {
+                    warnings.add(message)
+                }
+            },
+        )
+
+        assertThat(warnings).containsExactly(
+            "Hello.md:1:1 Heading \"🎉\" generated a blank ID, so it gets no ID and can't be linked to",
+            "Hello.md:3:1 Heading \"???\" generated a blank ID, so it gets no ID and can't be linked to",
+        ).inOrder()
+        output.assertContainsKotlin(
+            """
+            fun Hello() {
+                org.jetbrains.compose.web.dom.H1 {
+                    org.jetbrains.compose.web.dom.Text("🎉")
+                }
+                org.jetbrains.compose.web.dom.H1 {
+                    org.jetbrains.compose.web.dom.Text("???")
+                }
+            }
             """
         )
     }

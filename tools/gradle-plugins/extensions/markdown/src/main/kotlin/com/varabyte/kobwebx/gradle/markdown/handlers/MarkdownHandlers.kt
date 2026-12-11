@@ -279,12 +279,19 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
             buildString {
                 append("$JB_DOM.H${heading.level}")
                 if (generateHeaderIds.get()) {
-                    val deduplicator = data.computeIfAbsent(DataKeys.IdDeduplicator) {
-                        IdDeduplicator(produceSuffix = { "-$it" })
+                    val text = heading.nestedLiteral
+                    val baseId = idGenerator.get().invoke(text)
+                    // A heading with no letters or digits (e.g. "# 🎉") generates a blank ID, which isn't valid HTML
+                    if (baseId.isBlank()) {
+                        reporter.warn("Heading \"$text\" generated a blank ID, so it gets no ID and can't be linked to")
+                    } else {
+                        val deduplicator = data.computeIfAbsent(DataKeys.IdDeduplicator) {
+                            IdDeduplicator(produceSuffix = { "-$it" })
+                        }
+                        val id = deduplicator.deduplicate(baseId)
+                        data.computeIfAbsent(DataKeys.HeadingIds) { mutableMapOf() }[heading] = id
+                        append("(attrs = { id(\"${id.escapeSingleQuotedText()}\") })")
                     }
-                    val id = deduplicator.deduplicate(idGenerator.get().invoke(heading.nestedLiteral))
-                    data.computeIfAbsent(DataKeys.HeadingIds) { mutableMapOf() }[heading] = id
-                    append("(attrs = { id(\"${id.escapeSingleQuotedText()}\") })")
                 }
             }
         }
