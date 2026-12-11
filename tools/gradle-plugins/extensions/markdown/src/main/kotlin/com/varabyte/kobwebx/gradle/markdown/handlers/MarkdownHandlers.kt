@@ -123,7 +123,10 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
      * # This Is A Section
      * ```
      *
-     * will generate a header tag with `id="this-is-a-section"`
+     * will generate a header tag with `id="this-is-a-section"`.
+     *
+     * A heading whose ID repeats one already on the page gets a `-2`, `-3`, ... suffix. A heading whose ID comes out
+     * blank (e.g. `# 🎉`) gets no ID, and the build warns about it.
      *
      * See also [idGenerator] if you need to override the default algorithm used for generating these IDs.
      */
@@ -134,14 +137,14 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
      * Handler for converting some incoming text (fairly unconstrained) into a final string value that should be used as
      * an ID for a URL fragment.
      *
-     * By default, this simply only accepts letters and digits and converts everything else to hyphens (while removing
-     * any duplicate neighboring hyphens), producing a lowercase value.
+     * By default, this keeps letters and digits (lowercased) and converts everything else to hyphens, merging repeated
+     * hyphens and trimming them from both ends.
      *
      * However, if your project needs more fine-grained control over the generated names, you can set this callback
      * however you see fit.
      *
-     * If you override this callback, you may want to check with https://www.rfc-editor.org/rfc/rfc3986 to ensure the ID
-     * generated is valid.
+     * If you override this callback, make sure it returns a valid HTML ID, which can't contain whitespace. See also
+     * https://html.spec.whatwg.org/multipage/dom.html#the-id-attribute
      *
      * @see generateHeaderIds
      */
