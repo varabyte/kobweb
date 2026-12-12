@@ -302,10 +302,13 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
         br.convention { "$JB_DOM.Br" }
         a.convention { link ->
             val destination = link.destination.escapeSingleQuotedText()
+            val titleCall = link.title?.let { "title(\"${it.escapeSingleQuotedText()}\")" }
             if (useSilk.get()) {
-                "$SILK.navigation.Link(\"$destination\")"
+                val modifier = titleCall?.let { ", modifier = com.varabyte.kobweb.compose.ui.AttrsModifier { $it }" }
+                "$SILK.navigation.Link(\"$destination\"${modifier.orEmpty()})"
             } else {
-                "$JB_DOM.A(\"$destination\")"
+                val attrs = titleCall?.let { ", attrs = { $it }" }
+                "$JB_DOM.A(\"$destination\"${attrs.orEmpty()})"
             }
         }
         em.convention { "$JB_DOM.Em" }

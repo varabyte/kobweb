@@ -240,6 +240,29 @@ class DefaultHandlersTest {
         )
     }
 
+    // Handler under test: a
+    @Test
+    fun `renders link titles with Silk only when it is available`() {
+        fun renderLink(useSilk: Boolean) = fixture.renderMarkdown(
+            $$"""[Kobweb](https://kobweb.varabyte.com 'The "Kobweb" site')""",
+            filePath = "Hello.md",
+            route = null,
+            funName = "Hello",
+            configureHandlers = { this.useSilk.set(useSilk) },
+        )
+
+        renderLink(useSilk = true).assertContainsKotlin(
+            """
+            com.varabyte.kobweb.silk.components.navigation.Link("https://kobweb.varabyte.com", modifier = com.varabyte.kobweb.compose.ui.AttrsModifier { title("The \"Kobweb\" site") }) {
+            """
+        )
+        renderLink(useSilk = false).assertContainsKotlin(
+            """
+            org.jetbrains.compose.web.dom.A("https://kobweb.varabyte.com", attrs = { title("The \"Kobweb\" site") }) {
+            """
+        )
+    }
+
     // Handler under test: code
     @Test
     fun `renders code block as raw string`() {
