@@ -8,6 +8,8 @@ import com.varabyte.kobweb.gradle.core.util.Reporter
 import com.varabyte.kobweb.gradle.core.util.getJsDependencyResults
 import com.varabyte.kobweb.gradle.core.util.hasDependencyNamed
 import com.varabyte.kobwebx.gradle.markdown.INDENT
+import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteSection
+import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.ResolvedFootnoteReference
 import com.varabyte.kobwebx.gradle.markdown.util.escapeBackslashes
 import com.varabyte.kobwebx.gradle.markdown.util.escapeDollars
 import com.varabyte.kobwebx.gradle.markdown.util.escapeNewLines
@@ -15,6 +17,7 @@ import com.varabyte.kobwebx.gradle.markdown.util.escapeQuotes
 import com.varabyte.kobwebx.gradle.markdown.util.escapeTripleQuotes
 import com.varabyte.kobwebx.gradle.markdown.util.IdDeduplicator
 import com.varabyte.kobwebx.gradle.markdown.util.nestedLiteral
+import org.commonmark.ext.footnotes.FootnoteDefinition
 import org.commonmark.ext.gfm.tables.TableBlock
 import org.commonmark.ext.gfm.tables.TableBody
 import org.commonmark.ext.gfm.tables.TableCell
@@ -104,6 +107,9 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
 
         /** Key used to fetch the deduplicator that keeps generated HTML IDs unique across the page. */
         internal val IdDeduplicator = Key.create<IdDeduplicator>("md.id.deduplicator")
+
+        /** Key used to fetch the page's footnote IDs. Read them through [footnoteIds]. */
+        internal val FootnoteIds = Key.create<FootnoteIds>("md.footnote.ids")
     }
 
     /**
@@ -204,6 +210,20 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
     @get:Nested
     abstract val th: Property<NodeScope.(TableCell) -> String>
 
+    /**
+     * Handler for a reference to a footnote in the text. Use [footnoteIds] to link it to its definition.
+     *
+     * By default, the link itself is rendered by the [link] handler.
+     */
+    @get:Nested
+    abstract val footnoteReference: Property<NodeScope.(ResolvedFootnoteReference) -> String>
+    /** Handler for the section at the end of the page that lists the footnotes. */
+    @get:Nested
+    abstract val footnoteSection: Property<NodeScope.(FootnoteSection) -> String>
+    /** Handler for a single footnote in the [footnoteSection]. Use [footnoteIds] to give it the ID references link to. */
+    @get:Nested
+    abstract val footnoteDefinition: Property<NodeScope.(FootnoteDefinition) -> String>
+
     /** Handler which is fed the raw text (name and attributes) within an opening tag, e.g. `span id="demo"` */
     @get:Nested
     abstract val rawTag: Property<NodeScope.(String) -> String>
@@ -215,6 +235,26 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
 
     fun String.escapeSingleQuotedText() = escapeBackslashes().escapeQuotes().escapeDollars().escapeNewLines()
     fun String.escapeTripleQuotedText() = escapeDollars().escapeTripleQuotes()
+
+    private val NodeScope.idDeduplicator: IdDeduplicator
+        get() = data.computeIfAbsent(DataKeys.IdDeduplicator) { IdDeduplicator(produceSuffix = { "-$it" }) }
+
+    /**
+     * The HTML IDs of this page's footnotes, shared by every footnote handler.
+     *
+     * For example, a custom [footnoteDefinition] handler can give its element the ID that references link to:
+     *
+     * ```
+     * footnoteDefinition.set { "com.myproject.components.widgets.Footnote(id = \"${footnoteIds.definitionId(it.label)}\")" }
+     * ```
+     */
+    val NodeScope.footnoteIds: FootnoteIds
+        get() {
+            // Fetched outside `computeIfAbsent`, since creating it may add to `data`, which the map can't handle
+            // while it's computing another value
+            val deduplicator = idDeduplicator
+            return data.computeIfAbsent(DataKeys.FootnoteIds) { FootnoteIds(deduplicator, idGenerator.get()) }
+        }
 
     /**
      * Data pulled out of an [Image] node into an easier-to-consume format.
@@ -308,10 +348,7 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
                     if (baseId.isBlank()) {
                         reporter.warn("Heading \"$text\" generated a blank ID, so it gets no ID and can't be linked to")
                     } else {
-                        val deduplicator = data.computeIfAbsent(DataKeys.IdDeduplicator) {
-                            IdDeduplicator(produceSuffix = { "-$it" })
-                        }
-                        val id = deduplicator.deduplicate(baseId)
+                        val id = idDeduplicator.deduplicate(baseId)
                         data.computeIfAbsent(DataKeys.HeadingIds) { mutableMapOf() }[heading] = id
                         append("(attrs = { id(\"${id.escapeSingleQuotedText()}\") })")
                     }
@@ -402,6 +439,17 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
 
         td.convention { cell -> "$JB_DOM.Td${cell.toCallParams()}" }
         th.convention { cell -> "$JB_DOM.Th${cell.toCallParams()}" }
+
+        footnoteReference.convention { reference ->
+            val referenceId = footnoteIds.referenceId(reference.label, reference.occurrence).escapeSingleQuotedText()
+            // `definitionId` does not need escaping like `referenceId`; it will get escaped by `LinkData`.
+            val linkCall = link.get().invoke(this, LinkData("#${footnoteIds.definitionId(reference.label)}"))
+            "$JB_DOM.Sup(attrs = { id(\"$referenceId\") }) { $linkCall { $JB_DOM.Text(\"${reference.number}\") } }"
+        }
+        footnoteSection.convention { "$JB_DOM.Section" }
+        footnoteDefinition.convention { definition ->
+            "$JB_DOM.Li(attrs = { id(\"${footnoteIds.definitionId(definition.label).escapeSingleQuotedText()}\") })"
+        }
 
         fun String.stripTagBrackets() =
             this.removePrefix("</").removePrefix("<").removeSuffix("/>").removeSuffix(">")

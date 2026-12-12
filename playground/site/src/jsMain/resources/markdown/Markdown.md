@@ -31,6 +31,12 @@ and images:
 
 ![Kobweb logo](/logo.png "Unused title")
 
+and footnotes: like this one[^1], and this one[^richtext]. They're numbered in the order they're first referenced[^1], and
+listed at the end of the page.
+
+[^1]: FIRST!
+[^richtext]: Footnotes can use **formatting** and [links](https://kobweb.varabyte.com) too.
+
 ---
 
 You can use blockquotes:

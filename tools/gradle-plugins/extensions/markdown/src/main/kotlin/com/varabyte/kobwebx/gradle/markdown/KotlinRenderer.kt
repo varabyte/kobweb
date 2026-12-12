@@ -6,6 +6,10 @@ import com.varabyte.kobweb.project.common.FqNameShortcut
 import com.varabyte.kobweb.project.common.PackageName
 import com.varabyte.kobweb.project.common.PackageShortcut
 import com.varabyte.kobwebx.frontmatter.FrontMatterElement
+import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteSection
+import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.ResolvedFootnoteReference
+import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteDefinitionVisitor
+import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteReferenceResolverVisitor
 import com.varabyte.kobwebx.gradle.markdown.ext.kobwebcall.KobwebCall
 import com.varabyte.kobwebx.gradle.markdown.ext.kobwebcall.KobwebCallBlock
 import com.varabyte.kobwebx.gradle.markdown.ext.kobwebcall.KobwebCallBlockVisitor
@@ -17,6 +21,7 @@ import com.varabyte.kobwebx.gradle.markdown.report.MarkdownReporter
 import com.varabyte.kobwebx.gradle.markdown.report.at
 import com.varabyte.kobwebx.gradle.markdown.util.NodeCache
 import com.varabyte.kobwebx.gradle.markdown.util.escapeQuotes
+import org.commonmark.ext.footnotes.FootnoteDefinition
 import org.commonmark.ext.gfm.tables.TableBlock
 import org.commonmark.ext.gfm.tables.TableBody
 import org.commonmark.ext.gfm.tables.TableCell
@@ -28,6 +33,7 @@ import org.commonmark.node.BulletList
 import org.commonmark.node.Code
 import org.commonmark.node.CustomBlock
 import org.commonmark.node.CustomNode
+import org.commonmark.node.Document
 import org.commonmark.node.Emphasis
 import org.commonmark.node.FencedCodeBlock
 import org.commonmark.node.HardLineBreak
@@ -87,8 +93,14 @@ class KotlinRenderer internal constructor(
     }
 
     override fun render(node: Node, output: Appendable) {
+        // Each render produces a whole page, which only makes sense for the full parsed file
+        require(node is Document) { "Expected a parsed Markdown document, got: ${node::class.simpleName}" }
+
         node.accept(SoftLineBreakConversionVisitor())
         node.accept(TextMergingVisitor())
+        val footnoteDefinitionVisitor = FootnoteDefinitionVisitor()
+        node.accept(footnoteDefinitionVisitor)
+        node.accept(FootnoteReferenceResolverVisitor(footnoteDefinitionVisitor.definitions))
 
         val frontMatterData = with(FrontMatterVisitor()) {
             node.accept(this)
@@ -482,6 +494,8 @@ class KotlinRenderer internal constructor(
                     output.appendLine("$indent${customNode.toFqn(projectGroup)}")
                 }
 
+                is ResolvedFootnoteReference -> doVisit(customNode, handlers.footnoteReference)
+
                 is TableHead -> visit(customNode)
                 is TableBody -> visit(customNode)
                 is TableRow -> visit(customNode)
@@ -533,6 +547,9 @@ class KotlinRenderer internal constructor(
                         }
                     }
                 }
+
+                is FootnoteSection -> doVisit(customBlock, handlers.footnoteSection)
+                is FootnoteDefinition -> doVisit(customBlock, handlers.footnoteDefinition)
 
                 is FrontMatterBlock -> {
                     // No-op. We don't need to do anything here because we already handled parsing front matter earlier.
