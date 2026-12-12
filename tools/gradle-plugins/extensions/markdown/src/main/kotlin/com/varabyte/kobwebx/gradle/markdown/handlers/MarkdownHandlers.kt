@@ -161,6 +161,16 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
     abstract val p: Property<NodeScope.(Paragraph) -> String>
     @get:Nested
     abstract val br: Property<NodeScope.(HardLineBreak) -> String>
+    /**
+     * Handler which renders _any_ link in the document.
+     *
+     * For example, this will be used both by normal links, e.g. `[ex](https://example.com)`, as well as footnote links.
+     *
+     * Override this instead of [a] unless you specifically only want to affect the look and feel of normal Markdown
+     * links.
+     */
+    @get:Nested
+    abstract val link: Property<NodeScope.(LinkData) -> String>
     @get:Nested
     abstract val a: Property<NodeScope.(Link) -> String>
     @get:Nested
@@ -212,6 +222,16 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
      * @see processImage
      */
     class ImageData(val destination: String, val altText: String, val title: String?)
+
+    /**
+     * The parts of a link, passed to the [link] handler.
+     *
+     * Construct this with raw text. Its properties are escaped, ready to paste into generated code, like [ImageData]'s.
+     */
+    inner class LinkData(destination: String, title: String? = null) {
+        val destination = destination.escapeSingleQuotedText()
+        val title = title?.escapeSingleQuotedText()
+    }
 
     /**
      * Helper function to process an [Image] node, passing information to a callback to generate the final output.
@@ -300,15 +320,15 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
         }
         p.convention { "$JB_DOM.P" }
         br.convention { "$JB_DOM.Br" }
-        a.convention { link ->
-            val destination = link.destination.escapeSingleQuotedText()
-            val titleCall = link.title?.let { "title(\"${it.escapeSingleQuotedText()}\")" }
+        a.convention { link.get().invoke(this, LinkData(it.destination, it.title)) }
+        link.convention { link ->
+            val titleCall = link.title?.let { "title(\"$it\")" }
             if (useSilk.get()) {
                 val modifier = titleCall?.let { ", modifier = com.varabyte.kobweb.compose.ui.AttrsModifier { $it }" }
-                "$SILK.navigation.Link(\"$destination\"${modifier.orEmpty()})"
+                "$SILK.navigation.Link(\"${link.destination}\"${modifier.orEmpty()})"
             } else {
                 val attrs = titleCall?.let { ", attrs = { $it }" }
-                "$JB_DOM.A(\"$destination\"${attrs.orEmpty()})"
+                "$JB_DOM.A(\"${link.destination}\"${attrs.orEmpty()})"
             }
         }
         em.convention { "$JB_DOM.Em" }

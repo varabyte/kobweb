@@ -263,6 +263,33 @@ class DefaultHandlersTest {
         )
     }
 
+    // Handlers under test: a, link
+    @Test
+    fun `renders markdown links with the link handler`() {
+        val output = fixture.renderMarkdown(
+            """[Kobweb](https://kobweb.varabyte.com 'The "Kobweb" site')""",
+            filePath = "Hello.md",
+            route = null,
+            funName = "Hello",
+            configureHandlers = {
+                // Link data arrives escaped, so it can be pasted straight into code
+                link.set { link -> "com.example.MyLink(\"${link.destination}\", \"${link.title}\")" }
+            },
+        )
+
+        output.assertContainsKotlin(
+            """
+            fun Hello() {
+                org.jetbrains.compose.web.dom.P {
+                    com.example.MyLink("https://kobweb.varabyte.com", "The \"Kobweb\" site") {
+                        org.jetbrains.compose.web.dom.Text("Kobweb")
+                    }
+                }
+            }
+            """
+        )
+    }
+
     // Handler under test: code
     @Test
     fun `renders code block as raw string`() {
