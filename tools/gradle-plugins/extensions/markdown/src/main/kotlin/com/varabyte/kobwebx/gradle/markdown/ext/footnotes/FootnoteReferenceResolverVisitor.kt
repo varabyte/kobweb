@@ -8,10 +8,14 @@ import org.commonmark.node.DefinitionMap
 import org.commonmark.node.Document
 import org.commonmark.node.Node
 import org.commonmark.node.OrderedList
+import org.commonmark.node.Paragraph
+import org.commonmark.node.Text
 
 /**
  * Replaces every footnote reference in a document with a [ResolvedFootnoteReference], and moves the referenced
  * [definitions] into a [FootnoteSection] at the end of it.
+ *
+ * Each definition will also now end with a [FootnoteBackReference] for every reference to it.
  *
  * Definitions that nothing references are removed.
  *
@@ -85,6 +89,9 @@ internal class FootnoteReferenceResolverVisitor(private val definitions: List<Fo
         }
 
         if (referenced.isEmpty()) return
+        referenced.forEach { definition ->
+            definition.appendBackReferences(footnoteNumbers.getValue(definition), referenceCounts.getValue(definition))
+        }
         document.appendChild(
             FootnoteSection().apply {
                 appendChild(OrderedList().apply { referenced.forEach(::appendChild) })
@@ -106,5 +113,15 @@ internal class FootnoteReferenceResolverVisitor(private val definitions: List<Fo
         val occurrence = referenceCounts.merge(definition, 1, Int::plus)!!
         customNode.insertBefore(ResolvedFootnoteReference(definition.label, number, occurrence))
         customNode.unlink()
+    }
+
+    // Back references go at the end of the definition's last paragraph, so they sit on the same line as its text. A
+    // definition that ends some other way, e.g. with a list, gets a new paragraph for them.
+    private fun FootnoteDefinition.appendBackReferences(number: Int, referenceCount: Int) {
+        val paragraph = lastChild as? Paragraph ?: Paragraph().also(::appendChild)
+        for (occurrence in 1..referenceCount) {
+            if (paragraph.firstChild != null) paragraph.appendChild(Text(" "))
+            paragraph.appendChild(FootnoteBackReference(label, number, occurrence))
+        }
     }
 }

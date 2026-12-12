@@ -8,6 +8,7 @@ import com.varabyte.kobweb.gradle.core.util.Reporter
 import com.varabyte.kobweb.gradle.core.util.getJsDependencyResults
 import com.varabyte.kobweb.gradle.core.util.hasDependencyNamed
 import com.varabyte.kobwebx.gradle.markdown.INDENT
+import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteBackReference
 import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteSection
 import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.ResolvedFootnoteReference
 import com.varabyte.kobwebx.gradle.markdown.util.escapeBackslashes
@@ -211,7 +212,9 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
     abstract val th: Property<NodeScope.(TableCell) -> String>
 
     /**
-     * Handler for a reference to a footnote in the text. Use [footnoteIds] to link it to its definition.
+     * Handler for a reference to a footnote in the text.
+     *
+     * Use [footnoteIds] to link it to its definition.
      *
      * By default, the link itself is rendered by the [link] handler.
      */
@@ -223,6 +226,15 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
     /** Handler for a single footnote in the [footnoteSection]. Use [footnoteIds] to give it the ID references link to. */
     @get:Nested
     abstract val footnoteDefinition: Property<NodeScope.(FootnoteDefinition) -> String>
+    /**
+     * Handler for a link at the end of a footnote, back to one of its references.
+     *
+     * Use [footnoteIds] to find the reference it links to.
+     *
+     * By default, the link itself is rendered by the [link] handler.
+     */
+    @get:Nested
+    abstract val footnoteBackReference: Property<NodeScope.(FootnoteBackReference) -> String>
 
     /** Handler which is fed the raw text (name and attributes) within an opening tag, e.g. `span id="demo"` */
     @get:Nested
@@ -268,9 +280,10 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
      *
      * Construct this with raw text. Its properties are escaped, ready to paste into generated code, like [ImageData]'s.
      */
-    inner class LinkData(destination: String, title: String? = null) {
+    inner class LinkData(destination: String, title: String? = null, ariaLabel: String? = null) {
         val destination = destination.escapeSingleQuotedText()
         val title = title?.escapeSingleQuotedText()
+        val ariaLabel = ariaLabel?.escapeSingleQuotedText()
     }
 
     /**
@@ -359,12 +372,15 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
         br.convention { "$JB_DOM.Br" }
         a.convention { link.get().invoke(this, LinkData(it.destination, it.title)) }
         link.convention { link ->
-            val titleCall = link.title?.let { "title(\"$it\")" }
+            val attrCalls = listOfNotNull(
+                link.title?.let { "title(\"$it\")" },
+                link.ariaLabel?.let { "attr(\"aria-label\", \"$it\")" },
+            ).joinToString("; ").takeIf { it.isNotEmpty() }
             if (useSilk.get()) {
-                val modifier = titleCall?.let { ", modifier = com.varabyte.kobweb.compose.ui.AttrsModifier { $it }" }
+                val modifier = attrCalls?.let { ", modifier = com.varabyte.kobweb.compose.ui.AttrsModifier { $it }" }
                 "$SILK.navigation.Link(\"${link.destination}\"${modifier.orEmpty()})"
             } else {
-                val attrs = titleCall?.let { ", attrs = { $it }" }
+                val attrs = attrCalls?.let { ", attrs = { $it }" }
                 "$JB_DOM.A(\"${link.destination}\"${attrs.orEmpty()})"
             }
         }
@@ -449,6 +465,26 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
         footnoteSection.convention { "$JB_DOM.Section" }
         footnoteDefinition.convention { definition ->
             "$JB_DOM.Li(attrs = { id(\"${footnoteIds.definitionId(definition.label).escapeSingleQuotedText()}\") })"
+        }
+        footnoteBackReference.convention { backReference ->
+            val referenceId = footnoteIds.referenceId(backReference.label, backReference.occurrence)
+            val referenceName = buildString {
+                append(backReference.number)
+                if (backReference.occurrence > 1) append("-${backReference.occurrence}")
+            }
+            // `referenceId` does not need escaping here; it will get escaped by `LinkData`.
+            val linkCall = link.get().invoke(
+                // The link's content is just an arrow, so the label tells screen readers where it goes
+                this, LinkData("#$referenceId", ariaLabel = "Back to reference $referenceName")
+            )
+            val content = buildString {
+                // `\uFE0E` (Variation Selector-15) ensures the arrow renders as text and not an emoji
+                append("$JB_DOM.Text(\"↩\\uFE0E\")")
+                if (backReference.occurrence > 1) {
+                    append("; $JB_DOM.Sup { $JB_DOM.Text(\"${backReference.occurrence}\") }")
+                }
+            }
+            "$linkCall { $content }"
         }
 
         fun String.stripTagBrackets() =

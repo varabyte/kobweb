@@ -6,6 +6,7 @@ import com.varabyte.kobweb.project.common.FqNameShortcut
 import com.varabyte.kobweb.project.common.PackageName
 import com.varabyte.kobweb.project.common.PackageShortcut
 import com.varabyte.kobwebx.frontmatter.FrontMatterElement
+import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteBackReference
 import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteSection
 import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.ResolvedFootnoteReference
 import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteDefinitionVisitor
@@ -495,6 +496,7 @@ class KotlinRenderer internal constructor(
                 }
 
                 is ResolvedFootnoteReference -> doVisit(customNode, handlers.footnoteReference)
+                is FootnoteBackReference -> doVisit(customNode, handlers.footnoteBackReference)
 
                 is TableHead -> visit(customNode)
                 is TableBody -> visit(customNode)
