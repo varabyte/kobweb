@@ -301,10 +301,11 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
         p.convention { "$JB_DOM.P" }
         br.convention { "$JB_DOM.Br" }
         a.convention { link ->
+            val destination = link.destination.escapeSingleQuotedText()
             if (useSilk.get()) {
-                "$SILK.navigation.Link(\"${link.destination.escapeDollars()}\")"
+                "$SILK.navigation.Link(\"$destination\")"
             } else {
-                "$JB_DOM.A(\"${link.destination.escapeDollars()}\")"
+                "$JB_DOM.A(\"$destination\")"
             }
         }
         em.convention { "$JB_DOM.Em" }

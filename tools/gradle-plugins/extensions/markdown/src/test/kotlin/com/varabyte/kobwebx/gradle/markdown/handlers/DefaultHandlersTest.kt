@@ -223,6 +223,23 @@ class DefaultHandlersTest {
         )
     }
 
+    // Handler under test: a
+    @Test
+    fun `link destinations escape quotes, backslashes and dollars`() {
+        val output = fixture.renderMarkdown(
+            $$"""[Pay](C:\pay?note="hi"&cost=$5)""",
+            filePath = "Escaped.md",
+            route = null,
+            funName = "Escaped",
+        )
+
+        output.assertContainsKotlin(
+            $$"""
+            org.jetbrains.compose.web.dom.A("C:\\pay?note=\"hi\"&cost=${'$'}5") {
+            """
+        )
+    }
+
     // Handler under test: code
     @Test
     fun `renders code block as raw string`() {
