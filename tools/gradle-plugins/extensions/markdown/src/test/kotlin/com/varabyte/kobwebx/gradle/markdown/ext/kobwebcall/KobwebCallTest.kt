@@ -81,6 +81,45 @@ class KobwebCallTest {
     }
 
     @Test
+    fun `reference links resolve across block call boundaries`() {
+        val output = fixture.renderMarkdown(
+            """
+            {{{ .components.layouts.Card
+            [Outside][outer]
+
+            [inner]: /inner
+            }}}
+
+            [Inside][inner]
+
+            [outer]: /outer
+            """,
+            filePath = "Hello.md",
+            route = null,
+            funName = "Hello",
+        )
+
+        output.assertContainsKotlin(
+            """
+            fun Hello() {
+                org.example.components.layouts.Card {
+                    org.jetbrains.compose.web.dom.P {
+                        org.jetbrains.compose.web.dom.A("/outer") {
+                            org.jetbrains.compose.web.dom.Text("Outside")
+                        }
+                    }
+                }
+                org.jetbrains.compose.web.dom.P {
+                    org.jetbrains.compose.web.dom.A("/inner") {
+                        org.jetbrains.compose.web.dom.Text("Inside")
+                    }
+                }
+            }
+            """
+        )
+    }
+
+    @Test
     fun `block calls can nest`() {
         val output = fixture.renderMarkdown(
             """
@@ -106,6 +145,102 @@ class KobwebCallTest {
                     org.example.components.layouts.Inner {
                         org.jetbrains.compose.web.dom.P {
                             org.jetbrains.compose.web.dom.Text("Deep")
+                        }
+                    }
+                }
+            }
+            """
+        )
+    }
+
+    @Test
+    fun `single-line block call can sit last inside a block call`() {
+        val output = fixture.renderMarkdown(
+            """
+            {{{ .components.layouts.Outer
+            {{{ .components.widgets.Counter }}}
+            }}}
+
+            After
+            """,
+            filePath = "Hello.md",
+            route = null,
+            funName = "Hello",
+        )
+
+        output.assertContainsKotlin(
+            """
+            fun Hello() {
+                org.example.components.layouts.Outer {
+                    org.example.components.widgets.Counter()
+                }
+                org.jetbrains.compose.web.dom.P {
+                    org.jetbrains.compose.web.dom.Text("After")
+                }
+            }
+            """
+        )
+    }
+
+    @Test
+    fun `indented block calls can nest several levels deep`() {
+        val output = fixture.renderMarkdown(
+            """
+            {{{ .components.layouts.Outer
+               {{{ .components.layouts.Middle
+                  {{{ .components.widgets.Inner }}}
+               }}}
+            }}}
+            """,
+            filePath = "Hello.md",
+            route = null,
+            funName = "Hello",
+        )
+
+        output.assertContainsKotlin(
+            """
+            fun Hello() {
+                org.example.components.layouts.Outer {
+                    org.example.components.layouts.Middle {
+                        org.example.components.widgets.Inner()
+                    }
+                }
+            }
+            """
+        )
+    }
+
+    @Test
+    fun `block call content keeps indentation relative to its first line`() {
+        val output = fixture.renderMarkdown(
+            """
+            {{{ .components.layouts.Card
+                Indented text
+
+                * Item
+                    * Nested
+            }}}
+            """,
+            filePath = "Hello.md",
+            route = null,
+            funName = "Hello",
+        )
+
+        output.assertContainsKotlin(
+            """
+            fun Hello() {
+                org.example.components.layouts.Card {
+                    org.jetbrains.compose.web.dom.P {
+                        org.jetbrains.compose.web.dom.Text("Indented text")
+                    }
+                    org.jetbrains.compose.web.dom.Ul {
+                        org.jetbrains.compose.web.dom.Li {
+                            org.jetbrains.compose.web.dom.Text("Item")
+                            org.jetbrains.compose.web.dom.Ul {
+                                org.jetbrains.compose.web.dom.Li {
+                                    org.jetbrains.compose.web.dom.Text("Nested")
+                                }
+                            }
                         }
                     }
                 }

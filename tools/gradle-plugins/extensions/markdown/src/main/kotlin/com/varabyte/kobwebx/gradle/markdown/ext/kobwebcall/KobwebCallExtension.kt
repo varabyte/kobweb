@@ -31,17 +31,16 @@ import org.commonmark.parser.Parser.ParserExtension
  * ```
  */
 class KobwebCallExtension private constructor(
-    private val delimiters: Pair<Char, Char>,
-    private val createParser: () -> Parser
+    private val delimiters: Pair<Char, Char>
 ) : ParserExtension {
     override fun extend(parserBuilder: Parser.Builder) {
-        parserBuilder.customBlockParserFactory(KobwebCallBlockParser.Factory(delimiters, createParser))
+        parserBuilder.customBlockParserFactory(KobwebCallBlockParser.Factory(delimiters))
         parserBuilder.customDelimiterProcessor(KobwebCallDelimiterProcessor(delimiters))
     }
 
     companion object {
-        fun create(delimiters: Pair<Char, Char>, createParser: () -> Parser): Extension {
-            return KobwebCallExtension(delimiters, createParser)
+        fun create(delimiters: Pair<Char, Char>): Extension {
+            return KobwebCallExtension(delimiters)
         }
     }
 }

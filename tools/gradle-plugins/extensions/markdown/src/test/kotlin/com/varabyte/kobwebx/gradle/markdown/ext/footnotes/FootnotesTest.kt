@@ -343,6 +343,88 @@ class FootnotesTest {
     }
 
     @Test
+    fun `resolves a reference outside a kobweb call to a definition inside it`() {
+        val output = fixture.renderMarkdown(
+            """
+            {{{ .components.Box
+            [^1]: Inner note
+            }}}
+
+            Outside[^1].
+            """,
+            filePath = "Hello.md",
+            route = null,
+            funName = "Hello",
+        )
+
+        output.assertContainsKotlin(
+            """
+            fun Hello() {
+                org.example.components.Box {
+                }
+                org.jetbrains.compose.web.dom.P {
+                    org.jetbrains.compose.web.dom.Text("Outside")
+                    org.jetbrains.compose.web.dom.Sup(attrs = { id("fnref-1") }) { org.jetbrains.compose.web.dom.A("#fn-1") { org.jetbrains.compose.web.dom.Text("1") } }
+                    org.jetbrains.compose.web.dom.Text(".")
+                }
+                org.jetbrains.compose.web.dom.Section {
+                    org.jetbrains.compose.web.dom.Ol {
+                        org.jetbrains.compose.web.dom.Li(attrs = { id("fn-1") }) {
+                            org.jetbrains.compose.web.dom.P {
+                                org.jetbrains.compose.web.dom.Text("Inner note")
+                                org.jetbrains.compose.web.dom.Text(" ")
+                                org.jetbrains.compose.web.dom.A("#fnref-1", attrs = { attr("aria-label", "Back to reference 1") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
+                            }
+                        }
+                    }
+                }
+            }
+            """
+        )
+    }
+
+    @Test
+    fun `resolves a reference inside a kobweb call to a definition outside it`() {
+        val output = fixture.renderMarkdown(
+            """
+            {{{ .components.Box
+            Inside[^1].
+            }}}
+
+            [^1]: Outer note
+            """,
+            filePath = "Hello.md",
+            route = null,
+            funName = "Hello",
+        )
+
+        output.assertContainsKotlin(
+            """
+            fun Hello() {
+                org.example.components.Box {
+                    org.jetbrains.compose.web.dom.P {
+                        org.jetbrains.compose.web.dom.Text("Inside")
+                        org.jetbrains.compose.web.dom.Sup(attrs = { id("fnref-1") }) { org.jetbrains.compose.web.dom.A("#fn-1") { org.jetbrains.compose.web.dom.Text("1") } }
+                        org.jetbrains.compose.web.dom.Text(".")
+                    }
+                }
+                org.jetbrains.compose.web.dom.Section {
+                    org.jetbrains.compose.web.dom.Ol {
+                        org.jetbrains.compose.web.dom.Li(attrs = { id("fn-1") }) {
+                            org.jetbrains.compose.web.dom.P {
+                                org.jetbrains.compose.web.dom.Text("Outer note")
+                                org.jetbrains.compose.web.dom.Text(" ")
+                                org.jetbrains.compose.web.dom.A("#fnref-1", attrs = { attr("aria-label", "Back to reference 1") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
+                            }
+                        }
+                    }
+                }
+            }
+            """
+        )
+    }
+
+    @Test
     fun `back links insert a new paragraph if necessary`() {
         // Normally a back link is appended to the end of the definition's last paragraph, so it sits on the same line
         // as the text. But a definition can end with something else, like a list, and it doesn't make sense to simply

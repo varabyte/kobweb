@@ -4,7 +4,7 @@ title: "FOOTNOTES"
 
 This document exercises the Markdown footnotes feature[^1] thoroughly.
 
-[^1]: This is a footnote; this should show at the end of the page.
+[^1]: This is a footnote, which shows at the end of the page.
 
 ---
 
@@ -28,16 +28,15 @@ A footnote can hold several blocks[^blocks], and it can even reference another f
 [^nested]: This footnote points at another one[^inner].
 [^inner]: This footnote is only referenced from inside another footnote.
 
-Footnotes also work across `{{{ code }}}` blocks:
+Footnotes also work within `{{{ }}}` blocks:
 
 {{{ Folders
 
 * This reference is inside the block, but its definition is outside[^outside]
 * This reference and its definition are both inside the block[^inside]
 
-[^inside]: This definition was written inside the `Folders` block.
-[^from-block]: This definition was also written inside the block, but it is referenced from outside of it. 
-This is currently not supported, so the reference will be rendered as-is instead of being replaced with a number.
+[^inside]: This definition is written inside the `Folders` block and also referenced inside of it.
+[^from-block]: This definition is also written inside the block, but it is only referenced outside of it.
 
 }}}
 
@@ -47,10 +46,11 @@ A footnote that is never referenced is left out of the page, so the definition b
 
 A reference without a definition stays as plain text: [^undefined]. So does an escaped reference: \[^named].
 
-[^outside]: This definition was written outside the `Folders` block.
+[^outside]: This definition is written outside the `Folders` block.
 
-And this reference is outside the block, but its definition is inside[^from-block].
+And this reference is outside the `Folders` block, but its definition is inside[^from-block].
 
-Footnotes can also carry description and links[^link].
+Thus concludes our footnotes demo[^the-end].
 
-[^link]: This is the description, https://kobweb.varabyte.com
+[^the-end]: This definition is written at the end of the Markdown document, but another footnote will appear after it,
+as references inside footnote definitions will be processed after the main document itself.

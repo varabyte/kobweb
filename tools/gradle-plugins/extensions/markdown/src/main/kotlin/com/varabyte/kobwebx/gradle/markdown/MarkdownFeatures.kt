@@ -150,7 +150,7 @@ abstract class MarkdownFeatures {
             require('[' !in delimiters.toList() && ']' !in delimiters.toList()) {
                 "Kobweb call delimiters can't be square brackets, since Markdown reserves them for links."
             }
-            extensions.add(KobwebCallExtension.create(delimiters) { createParser() })
+            extensions.add(KobwebCallExtension.create(delimiters))
         }
         if (tables.get()) {
             extensions.add(TablesExtension.create())

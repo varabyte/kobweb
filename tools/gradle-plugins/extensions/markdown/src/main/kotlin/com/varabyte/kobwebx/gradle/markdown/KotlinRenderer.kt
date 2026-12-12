@@ -541,9 +541,9 @@ class KotlinRenderer internal constructor(
                     customBlock.accept(visitor)
                     visitor.call?.let { call ->
                         visit(call)
-                        visitor.childrenNodes?.let { children ->
+                        if (call.appendBrace) {
                             ++indentCount
-                            children.forEach { node -> node.accept(this) }
+                            visitor.childrenNodes?.forEach { node -> node.accept(this) }
                             --indentCount
                             output.appendLine("$indent}")
                         }
