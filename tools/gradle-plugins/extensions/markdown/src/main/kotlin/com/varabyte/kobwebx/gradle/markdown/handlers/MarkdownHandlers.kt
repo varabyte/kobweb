@@ -232,7 +232,9 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
         val altText = image.nestedLiteral.escapeSingleQuotedText()
         this.childrenOverride = emptyList()
 
-        return output(ImageData(image.destination.escapeDollars(), altText, image.title))
+        return output(
+            ImageData(image.destination.escapeSingleQuotedText(), altText, image.title?.escapeSingleQuotedText())
+        )
     }
 
     init {

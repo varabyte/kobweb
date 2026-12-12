@@ -345,6 +345,45 @@ class DefaultHandlersTest {
         )
     }
 
+    // Handler under test: img
+    @Test
+    fun `image destinations escape quotes, backslashes and dollars`() {
+        val output = fixture.renderMarkdown(
+            $$"""![Cat](C:\cat.png?note="hi"&cost=$5)""",
+            filePath = "Escaped.md",
+            route = null,
+            funName = "Escaped",
+        )
+
+        output.assertContainsKotlin(
+            $$"""
+            org.jetbrains.compose.web.dom.Img("C:\\cat.png?note=\"hi\"&cost=${'$'}5", "Cat")
+            """
+        )
+    }
+
+    // Handler under test: img
+    @Test
+    fun `image titles escape quotes, backslashes and dollars`() {
+        val output = fixture.renderMarkdown(
+            $$"""![Cat](cat.png 'A "fluffy" cat from C:\pics for $user')""",
+            filePath = "Escaped.md",
+            route = null,
+            funName = "Escaped",
+            configureHandlers = {
+                img.set {
+                    processImage(it) { data -> "org.example.TitledImage(\"${data.title}\")" }
+                }
+            },
+        )
+
+        output.assertContainsKotlin(
+            $$"""
+            org.example.TitledImage("A \"fluffy\" cat from C:\\pics for ${'$'}user")
+            """
+        )
+    }
+
     // Handlers under test: ol, li
     @Test
     fun `renders ordered list`() {
