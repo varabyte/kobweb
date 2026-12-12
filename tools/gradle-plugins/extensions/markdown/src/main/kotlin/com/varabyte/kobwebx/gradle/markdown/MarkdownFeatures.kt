@@ -6,6 +6,7 @@ import com.varabyte.kobwebx.gradle.markdown.ext.kobwebcall.KobwebCallExtension
 import com.varabyte.kobwebx.gradle.markdown.frontmatter.FrontMatterExtension
 import org.commonmark.Extension
 import org.commonmark.ext.autolink.AutolinkExtension
+import org.commonmark.ext.footnotes.FootnotesExtension
 import org.commonmark.ext.gfm.tables.TablesExtension
 import org.commonmark.ext.task.list.items.TaskListItemsExtension
 import org.commonmark.parser.IncludeSourceSpans
@@ -36,6 +37,24 @@ abstract class MarkdownFeatures {
      */
     @get:Input
     abstract val autolink: Property<Boolean>
+
+    /**
+     * If true, support footnotes via a convenient syntax:
+     *
+     * ```
+     * Main text[^note]
+     *
+     * [^note]: Additional text in a footnote
+     * ```
+     *
+     * Footnotes are numbered in the order they're first referenced and listed at the end of the page.
+     *
+     * Defaults to `true`.
+     *
+     * @see <a href="https://github.com/commonmark/commonmark-java#footnotes">Footnotes</a>
+     */
+    @get:Input
+    abstract val footnotes: Property<Boolean>
 
     /**
      * If true, support front matter (a header YAML block at the top of your markdown file with key/value pairs).
@@ -104,6 +123,7 @@ abstract class MarkdownFeatures {
 
     init {
         autolink.convention(true)
+        footnotes.convention(true)
         frontMatter.convention(true)
         kobwebCall.convention(true)
         kobwebCallDelimiters.convention('{' to '}')
@@ -118,6 +138,9 @@ abstract class MarkdownFeatures {
         val extensions = mutableListOf<Extension>()
         if (autolink.get()) {
             extensions.add(AutolinkExtension.create())
+        }
+        if (footnotes.get()) {
+            extensions.add(FootnotesExtension.create())
         }
         if (frontMatter.get()) {
             extensions.add(FrontMatterExtension.create())

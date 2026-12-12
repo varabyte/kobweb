@@ -2,11 +2,15 @@
 
 package com.varabyte.kobwebx.gradle.markdown.handlers
 
+import com.varabyte.kobweb.gradle.core.util.Reporter
 import com.varabyte.kobwebx.gradle.markdown.MarkdownRenderFixture
 import com.varabyte.kobwebx.gradle.markdown.TRIPLE_QUOTE
 import com.varabyte.kobwebx.gradle.markdown.assertContainsKotlin
+import com.varabyte.truthish.assertThat
+import com.varabyte.truthish.assertions.containsExactly
 import org.junit.Rule
 import org.junit.Test
+import kotlin.test.fail
 
 class DefaultHandlersTest {
     @get:Rule
@@ -85,6 +89,45 @@ class DefaultHandlersTest {
 
     // Handler under test: heading
     @Test
+    fun `warns about empty heading ids`() {
+        val warnings = mutableListOf<String>()
+        val output = fixture.renderMarkdown(
+            """
+            # 🎉
+
+            # ???
+            """,
+            filePath = "Hello.md",
+            route = null,
+            funName = "Hello",
+            reporter = object : Reporter {
+                override fun error(message: String) = fail(message)
+                override fun warn(message: String) {
+                    warnings.add(message)
+                }
+            },
+        )
+
+        assertThat(warnings).containsExactly(
+            "Hello.md:1:1 Heading \"🎉\" generated a blank ID, so it gets no ID and can't be linked to",
+            "Hello.md:3:1 Heading \"???\" generated a blank ID, so it gets no ID and can't be linked to",
+        ).inOrder()
+        output.assertContainsKotlin(
+            """
+            fun Hello() {
+                org.jetbrains.compose.web.dom.H1 {
+                    org.jetbrains.compose.web.dom.Text("🎉")
+                }
+                org.jetbrains.compose.web.dom.H1 {
+                    org.jetbrains.compose.web.dom.Text("???")
+                }
+            }
+            """
+        )
+    }
+
+    // Handler under test: heading
+    @Test
     fun `heading ids can be turned off`() {
         val output = fixture.renderMarkdown(
             "# Getting Started",
@@ -127,6 +170,24 @@ class DefaultHandlersTest {
         )
     }
 
+    // Handler under test: heading
+    @Test
+    fun `heading ids escape quotes, backslashes and dollars`() {
+        val output = fixture.renderMarkdown(
+            """# Pay "$5" to repair C:\pics""",
+            filePath = "Escaped.md",
+            route = null,
+            funName = "Escaped",
+            configureHandlers = { idGenerator.set { text -> text } },
+        )
+
+        output.assertContainsKotlin(
+            $$"""
+            org.jetbrains.compose.web.dom.H1(attrs = { id("Pay \"${'$'}5\" to repair C:\\pics") }) {
+            """
+        )
+    }
+
     // Handler under test: a
     @Test
     fun `renders links with Silk only when it is available`() {
@@ -154,6 +215,73 @@ class DefaultHandlersTest {
             fun Hello() {
                 org.jetbrains.compose.web.dom.P {
                     org.jetbrains.compose.web.dom.A("https://kobweb.varabyte.com") {
+                        org.jetbrains.compose.web.dom.Text("Kobweb")
+                    }
+                }
+            }
+            """
+        )
+    }
+
+    // Handler under test: a
+    @Test
+    fun `link destinations escape quotes, backslashes and dollars`() {
+        val output = fixture.renderMarkdown(
+            $$"""[Pay](C:\pay?note="hi"&cost=$5)""",
+            filePath = "Escaped.md",
+            route = null,
+            funName = "Escaped",
+        )
+
+        output.assertContainsKotlin(
+            $$"""
+            org.jetbrains.compose.web.dom.A("C:\\pay?note=\"hi\"&cost=${'$'}5") {
+            """
+        )
+    }
+
+    // Handler under test: a
+    @Test
+    fun `renders link titles with Silk only when it is available`() {
+        fun renderLink(useSilk: Boolean) = fixture.renderMarkdown(
+            $$"""[Kobweb](https://kobweb.varabyte.com 'The "Kobweb" site')""",
+            filePath = "Hello.md",
+            route = null,
+            funName = "Hello",
+            configureHandlers = { this.useSilk.set(useSilk) },
+        )
+
+        renderLink(useSilk = true).assertContainsKotlin(
+            """
+            com.varabyte.kobweb.silk.components.navigation.Link("https://kobweb.varabyte.com", modifier = com.varabyte.kobweb.compose.ui.AttrsModifier { title("The \"Kobweb\" site") }) {
+            """
+        )
+        renderLink(useSilk = false).assertContainsKotlin(
+            """
+            org.jetbrains.compose.web.dom.A("https://kobweb.varabyte.com", attrs = { title("The \"Kobweb\" site") }) {
+            """
+        )
+    }
+
+    // Handlers under test: a, link
+    @Test
+    fun `renders markdown links with the link handler`() {
+        val output = fixture.renderMarkdown(
+            """[Kobweb](https://kobweb.varabyte.com 'The "Kobweb" site')""",
+            filePath = "Hello.md",
+            route = null,
+            funName = "Hello",
+            configureHandlers = {
+                // Link data arrives escaped, so it can be pasted straight into code
+                link.set { link -> "com.example.MyLink(\"${link.destination}\", \"${link.title}\")" }
+            },
+        )
+
+        output.assertContainsKotlin(
+            """
+            fun Hello() {
+                org.jetbrains.compose.web.dom.P {
+                    com.example.MyLink("https://kobweb.varabyte.com", "The \"Kobweb\" site") {
                         org.jetbrains.compose.web.dom.Text("Kobweb")
                     }
                 }

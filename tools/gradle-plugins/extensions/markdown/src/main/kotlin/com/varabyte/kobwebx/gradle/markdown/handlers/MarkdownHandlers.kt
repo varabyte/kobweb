@@ -8,12 +8,17 @@ import com.varabyte.kobweb.gradle.core.util.Reporter
 import com.varabyte.kobweb.gradle.core.util.getJsDependencyResults
 import com.varabyte.kobweb.gradle.core.util.hasDependencyNamed
 import com.varabyte.kobwebx.gradle.markdown.INDENT
+import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteBackReference
+import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteSection
+import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.ResolvedFootnoteReference
 import com.varabyte.kobwebx.gradle.markdown.util.escapeBackslashes
 import com.varabyte.kobwebx.gradle.markdown.util.escapeDollars
 import com.varabyte.kobwebx.gradle.markdown.util.escapeNewLines
 import com.varabyte.kobwebx.gradle.markdown.util.escapeQuotes
 import com.varabyte.kobwebx.gradle.markdown.util.escapeTripleQuotes
+import com.varabyte.kobwebx.gradle.markdown.util.IdDeduplicator
 import com.varabyte.kobwebx.gradle.markdown.util.nestedLiteral
+import org.commonmark.ext.footnotes.FootnoteDefinition
 import org.commonmark.ext.gfm.tables.TableBlock
 import org.commonmark.ext.gfm.tables.TableBody
 import org.commonmark.ext.gfm.tables.TableCell
@@ -100,6 +105,12 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
          * Using this instead of `project.group` avoids conflicting with the Gradle build cache.
          */
         val ProjectGroup = Key.create<String>("md.project.group")
+
+        /** Key used to fetch the deduplicator that keeps generated HTML IDs unique across the page. */
+        internal val IdDeduplicator = Key.create<IdDeduplicator>("md.id.deduplicator")
+
+        /** Key used to fetch the page's footnote IDs. Read them through [footnoteIds]. */
+        internal val FootnoteIds = Key.create<FootnoteIds>("md.footnote.ids")
     }
 
     /**
@@ -119,7 +130,10 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
      * # This Is A Section
      * ```
      *
-     * will generate a header tag with `id="this-is-a-section"`
+     * will generate a header tag with `id="this-is-a-section"`.
+     *
+     * A heading whose ID repeats one already on the page gets a `-2`, `-3`, ... suffix. A heading whose ID comes out
+     * blank (e.g. `# 🎉`) gets no ID, and the build warns about it.
      *
      * See also [idGenerator] if you need to override the default algorithm used for generating these IDs.
      */
@@ -130,14 +144,14 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
      * Handler for converting some incoming text (fairly unconstrained) into a final string value that should be used as
      * an ID for a URL fragment.
      *
-     * By default, this simply only accepts letters and digits and converts everything else to hyphens (while removing
-     * any duplicate neighboring hyphens), producing a lowercase value.
+     * By default, this keeps letters and digits (lowercased) and converts everything else to hyphens, merging repeated
+     * hyphens and trimming them from both ends.
      *
      * However, if your project needs more fine-grained control over the generated names, you can set this callback
      * however you see fit.
      *
-     * If you override this callback, you may want to check with https://www.rfc-editor.org/rfc/rfc3986 to ensure the ID
-     * generated is valid.
+     * If you override this callback, make sure it returns a valid HTML ID, which can't contain whitespace. See also
+     * https://html.spec.whatwg.org/multipage/dom.html#the-id-attribute
      *
      * @see generateHeaderIds
      */
@@ -154,6 +168,16 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
     abstract val p: Property<NodeScope.(Paragraph) -> String>
     @get:Nested
     abstract val br: Property<NodeScope.(HardLineBreak) -> String>
+    /**
+     * Handler which renders _any_ link in the document.
+     *
+     * For example, this will be used both by normal links, e.g. `[ex](https://example.com)`, as well as footnote links.
+     *
+     * Override this instead of [a] unless you specifically only want to affect the look and feel of normal Markdown
+     * links.
+     */
+    @get:Nested
+    abstract val link: Property<NodeScope.(LinkData) -> String>
     @get:Nested
     abstract val a: Property<NodeScope.(Link) -> String>
     @get:Nested
@@ -187,6 +211,31 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
     @get:Nested
     abstract val th: Property<NodeScope.(TableCell) -> String>
 
+    /**
+     * Handler for a reference to a footnote in the text.
+     *
+     * Use [footnoteIds] to link it to its definition.
+     *
+     * By default, the link itself is rendered by the [link] handler.
+     */
+    @get:Nested
+    abstract val footnoteReference: Property<NodeScope.(ResolvedFootnoteReference) -> String>
+    /** Handler for the section at the end of the page that lists the footnotes. */
+    @get:Nested
+    abstract val footnoteSection: Property<NodeScope.(FootnoteSection) -> String>
+    /** Handler for a single footnote in the [footnoteSection]. Use [footnoteIds] to give it the ID references link to. */
+    @get:Nested
+    abstract val footnoteDefinition: Property<NodeScope.(FootnoteDefinition) -> String>
+    /**
+     * Handler for a link at the end of a footnote, back to one of its references.
+     *
+     * Use [footnoteIds] to find the reference it links to.
+     *
+     * By default, the link itself is rendered by the [link] handler.
+     */
+    @get:Nested
+    abstract val footnoteBackReference: Property<NodeScope.(FootnoteBackReference) -> String>
+
     /** Handler which is fed the raw text (name and attributes) within an opening tag, e.g. `span id="demo"` */
     @get:Nested
     abstract val rawTag: Property<NodeScope.(String) -> String>
@@ -199,12 +248,43 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
     fun String.escapeSingleQuotedText() = escapeBackslashes().escapeQuotes().escapeDollars().escapeNewLines()
     fun String.escapeTripleQuotedText() = escapeDollars().escapeTripleQuotes()
 
+    private val NodeScope.idDeduplicator: IdDeduplicator
+        get() = data.computeIfAbsent(DataKeys.IdDeduplicator) { IdDeduplicator(produceSuffix = { "-$it" }) }
+
+    /**
+     * The HTML IDs of this page's footnotes, shared by every footnote handler.
+     *
+     * For example, a custom [footnoteDefinition] handler can give its element the ID that references link to:
+     *
+     * ```
+     * footnoteDefinition.set { "com.myproject.components.widgets.Footnote(id = \"${footnoteIds.definitionId(it.label)}\")" }
+     * ```
+     */
+    val NodeScope.footnoteIds: FootnoteIds
+        get() {
+            // Fetched outside `computeIfAbsent`, since creating it may add to `data`, which the map can't handle
+            // while it's computing another value
+            val deduplicator = idDeduplicator
+            return data.computeIfAbsent(DataKeys.FootnoteIds) { FootnoteIds(deduplicator, idGenerator.get()) }
+        }
+
     /**
      * Data pulled out of an [Image] node into an easier-to-consume format.
      *
      * @see processImage
      */
     class ImageData(val destination: String, val altText: String, val title: String?)
+
+    /**
+     * The parts of a link, passed to the [link] handler.
+     *
+     * Construct this with raw text. Its properties are escaped, ready to paste into generated code, like [ImageData]'s.
+     */
+    inner class LinkData(destination: String, title: String? = null, ariaLabel: String? = null) {
+        val destination = destination.escapeSingleQuotedText()
+        val title = title?.escapeSingleQuotedText()
+        val ariaLabel = ariaLabel?.escapeSingleQuotedText()
+    }
 
     /**
      * Helper function to process an [Image] node, passing information to a callback to generate the final output.
@@ -276,29 +356,32 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
                 append("$JB_DOM.H${heading.level}")
                 if (generateHeaderIds.get()) {
                     val text = heading.nestedLiteral
-                    val headingIds = data.computeIfAbsent(DataKeys.HeadingIds) { mutableMapOf() }
-                    val id = run {
-                        val baseId = idGenerator.get().invoke(text)
-                        var currId = baseId
-                        var count = 2
-                        while (headingIds.containsValue(currId)) {
-                            currId = "$baseId-$count"
-                            ++count
-                        }
-                        currId
+                    val baseId = idGenerator.get().invoke(text)
+                    // A heading with no letters or digits (e.g. "# 🎉") generates a blank ID, which isn't valid HTML
+                    if (baseId.isBlank()) {
+                        reporter.warn("Heading \"$text\" generated a blank ID, so it gets no ID and can't be linked to")
+                    } else {
+                        val id = idDeduplicator.deduplicate(baseId)
+                        data.computeIfAbsent(DataKeys.HeadingIds) { mutableMapOf() }[heading] = id
+                        append("(attrs = { id(\"${id.escapeSingleQuotedText()}\") })")
                     }
-                    headingIds[heading] = id
-                    append("(attrs = { id(\"$id\") })")
                 }
             }
         }
         p.convention { "$JB_DOM.P" }
         br.convention { "$JB_DOM.Br" }
-        a.convention { link ->
+        a.convention { link.get().invoke(this, LinkData(it.destination, it.title)) }
+        link.convention { link ->
+            val attrCalls = listOfNotNull(
+                link.title?.let { "title(\"$it\")" },
+                link.ariaLabel?.let { "attr(\"aria-label\", \"$it\")" },
+            ).joinToString("; ").takeIf { it.isNotEmpty() }
             if (useSilk.get()) {
-                "$SILK.navigation.Link(\"${link.destination.escapeDollars()}\")"
+                val modifier = attrCalls?.let { ", modifier = com.varabyte.kobweb.compose.ui.AttrsModifier { $it }" }
+                "$SILK.navigation.Link(\"${link.destination}\"${modifier.orEmpty()})"
             } else {
-                "$JB_DOM.A(\"${link.destination.escapeDollars()}\")"
+                val attrs = attrCalls?.let { ", attrs = { $it }" }
+                "$JB_DOM.A(\"${link.destination}\"${attrs.orEmpty()})"
             }
         }
         em.convention { "$JB_DOM.Em" }
@@ -372,6 +455,37 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
 
         td.convention { cell -> "$JB_DOM.Td${cell.toCallParams()}" }
         th.convention { cell -> "$JB_DOM.Th${cell.toCallParams()}" }
+
+        footnoteReference.convention { reference ->
+            val referenceId = footnoteIds.referenceId(reference.label, reference.occurrence).escapeSingleQuotedText()
+            // `definitionId` does not need escaping like `referenceId`; it will get escaped by `LinkData`.
+            val linkCall = link.get().invoke(this, LinkData("#${footnoteIds.definitionId(reference.label)}"))
+            "$JB_DOM.Sup(attrs = { id(\"$referenceId\") }) { $linkCall { $JB_DOM.Text(\"${reference.number}\") } }"
+        }
+        footnoteSection.convention { "$JB_DOM.Section" }
+        footnoteDefinition.convention { definition ->
+            "$JB_DOM.Li(attrs = { id(\"${footnoteIds.definitionId(definition.label).escapeSingleQuotedText()}\") })"
+        }
+        footnoteBackReference.convention { backReference ->
+            val referenceId = footnoteIds.referenceId(backReference.label, backReference.occurrence)
+            val referenceName = buildString {
+                append(backReference.number)
+                if (backReference.occurrence > 1) append("-${backReference.occurrence}")
+            }
+            // `referenceId` does not need escaping here; it will get escaped by `LinkData`.
+            val linkCall = link.get().invoke(
+                // The link's content is just an arrow, so the label tells screen readers where it goes
+                this, LinkData("#$referenceId", ariaLabel = "Back to reference $referenceName")
+            )
+            val content = buildString {
+                // `\uFE0E` (Variation Selector-15) ensures the arrow renders as text and not an emoji
+                append("$JB_DOM.Text(\"↩\\uFE0E\")")
+                if (backReference.occurrence > 1) {
+                    append("; $JB_DOM.Sup { $JB_DOM.Text(\"${backReference.occurrence}\") }")
+                }
+            }
+            "$linkCall { $content }"
+        }
 
         fun String.stripTagBrackets() =
             this.removePrefix("</").removePrefix("<").removeSuffix("/>").removeSuffix(">")
