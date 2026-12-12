@@ -8,11 +8,13 @@ import com.varabyte.kobweb.gradle.core.util.Reporter
 import com.varabyte.kobweb.gradle.core.util.getJsDependencyResults
 import com.varabyte.kobweb.gradle.core.util.hasDependencyNamed
 import com.varabyte.kobwebx.gradle.markdown.INDENT
+import com.varabyte.kobwebx.gradle.markdown.handlers.conventions.FootnoteHandlerConventions
 import com.varabyte.kobwebx.gradle.markdown.util.escapeBackslashes
 import com.varabyte.kobwebx.gradle.markdown.util.escapeDollars
 import com.varabyte.kobwebx.gradle.markdown.util.escapeNewLines
 import com.varabyte.kobwebx.gradle.markdown.util.escapeQuotes
 import com.varabyte.kobwebx.gradle.markdown.util.escapeTripleQuotes
+import com.varabyte.kobwebx.gradle.markdown.util.UniqueIdAllocator
 import com.varabyte.kobwebx.gradle.markdown.util.nestedLiteral
 import org.commonmark.ext.gfm.tables.TableBlock
 import org.commonmark.ext.gfm.tables.TableBody
@@ -86,7 +88,7 @@ class NodeScope(val reporter: Reporter, val data: TypedMap, private val indentCo
  * }
  * ```
  */
-abstract class MarkdownHandlers @Inject constructor(project: Project) {
+abstract class MarkdownHandlers @Inject constructor(project: Project) : FootnoteMarkdownHandlers {
     /**
      * Keys which can be used to read/write data values into/out of the [NodeScope.data] container.
      */
@@ -100,6 +102,9 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
          * Using this instead of `project.group` avoids conflicting with the Gradle build cache.
          */
         val ProjectGroup = Key.create<String>("md.project.group")
+
+        /** Key used to fetch the allocator that keeps every generated ID on the page unique. */
+        internal val PageIds = Key.create<UniqueIdAllocator>("md.page.ids")
     }
 
     /**
@@ -122,6 +127,10 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
      * will generate a header tag with `id="this-is-a-section"`
      *
      * See also [idGenerator] if you need to override the default algorithm used for generating these IDs.
+     *
+     * While this is true, every heading on the page reserves its ID before any handler runs, even if a custom [heading]
+     * handler never uses it. IDs for footnotes are generated after headings, so a footnote whose ID clashes with a
+     * heading gets a `-2`, `-3`, ... suffix.
      */
     @get:Input
     abstract val generateHeaderIds: Property<Boolean>
@@ -199,6 +208,16 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
     fun String.escapeSingleQuotedText() = escapeBackslashes().escapeQuotes().escapeDollars().escapeNewLines()
     fun String.escapeTripleQuotedText() = escapeDollars().escapeTripleQuotes()
 
+    /** Returns the page-unique ID of [heading], allocating it on first use. */
+    internal fun headingId(heading: Heading, data: TypedMap): String =
+        data.computeIfAbsent(DataKeys.HeadingIds) { mutableMapOf() }.getOrPut(heading) {
+            allocateId(heading.nestedLiteral, data)
+        }
+
+    /** Returns an ID for [text] that no other ID on the page uses, made by [idGenerator] plus a numeric suffix. */
+    internal fun allocateId(text: String, data: TypedMap): String =
+        data.getValue(DataKeys.PageIds).allocate(idGenerator.get().invoke(text))
+
     /**
      * Data pulled out of an [Image] node into an easier-to-consume format.
      *
@@ -275,20 +294,7 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
             buildString {
                 append("$JB_DOM.H${heading.level}")
                 if (generateHeaderIds.get()) {
-                    val text = heading.nestedLiteral
-                    val headingIds = data.computeIfAbsent(DataKeys.HeadingIds) { mutableMapOf() }
-                    val id = run {
-                        val baseId = idGenerator.get().invoke(text)
-                        var currId = baseId
-                        var count = 2
-                        while (headingIds.containsValue(currId)) {
-                            currId = "$baseId-$count"
-                            ++count
-                        }
-                        currId
-                    }
-                    headingIds[heading] = id
-                    append("(attrs = { id(\"$id\") })")
+                    append("(attrs = { id(\"${headingId(heading, data).escapeSingleQuotedText()}\") })")
                 }
             }
         }
@@ -487,6 +493,7 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
             sb.toString()
         }
 
+        FootnoteHandlerConventions.register(this)
         // endregion
     }
 }

@@ -32,6 +32,7 @@ kobweb {
     markdown {
         defaultLayout.set(".components.layouts.MarkdownLayout")
         imports.add("playground.sitelib.components.widgets.*")
+        features.footnotes.set(true)
         process.set { markdownEntries ->
             generateMarkdown("markdown/listing.md", buildString {
                 // Disable the layout for this page; it looks weird when centered
