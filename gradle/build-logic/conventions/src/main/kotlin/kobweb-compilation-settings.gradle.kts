@@ -4,7 +4,6 @@ import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
-import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 import org.jetbrains.kotlin.gradle.targets.jvm.KotlinJvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
@@ -64,24 +63,5 @@ pluginManager.withPlugin("java-gradle-plugin") {
     configure<AssignmentExtension> {
         annotation(SupportsKotlinAssignmentOverloading::class.qualifiedName!!)
     }
-    configure<KotlinJvmExtension> {
-        compilerOptions {
-            // Pin to the oldest supported language level to ensure compatibility with older Gradle versions.
-            // https://docs.gradle.org/current/userguide/compatibility.html#kotlin
-            val target = @Suppress("DEPRECATION") KotlinVersion.KOTLIN_2_2
-            languageVersion = target
-            apiVersion = target
-            // Suppress warning about deprecated language version
-            freeCompilerArgs.add("-Xsuppress-version-warnings")
-        }
-    }
-    // Tests never ship to Gradle, so they don't need the pin above and can use the latest language features
-    tasks.withType<KotlinCompile>().configureEach {
-        if (name == "compileTestKotlin") {
-            compilerOptions {
-                languageVersion = KotlinVersion.DEFAULT
-                apiVersion = KotlinVersion.DEFAULT
-            }
-        }
-    }
+    pluginManager.apply("kobweb-gradle-plugin-compatibility")
 }

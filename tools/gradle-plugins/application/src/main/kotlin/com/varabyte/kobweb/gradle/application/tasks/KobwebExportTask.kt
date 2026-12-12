@@ -373,7 +373,7 @@ abstract class KobwebExportTask @Inject constructor(
                                 val snapshot: String
                                 val elapsedMs = measureTimeMillis {
                                     snapshot = worker.takeSnapshot(route)
-                                        .apply { val _ = setScriptType(scriptSrc, scriptTypeAttribute) }
+                                        .apply { setScriptType(scriptSrc, scriptTypeAttribute) }
                                         .toString()
                                 }
 
