@@ -6,12 +6,16 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 
-// For any module whose code Gradle loads, meaning Gradle plugins and the libraries they depend on. Gradle runs that
-// code on its own embedded Kotlin, so pin it to the oldest language level the supported Gradle versions can handle.
-// Otherwise it could call stdlib APIs missing at runtime, use newer language features, or carry metadata that older
-// build scripts can't read.
-// See also: https://docs.gradle.org/current/userguide/compatibility.html#kotlin
+// Require older Kotlin compatibility for any module whose code Gradle loads, meaning Gradle plugins and the libraries
+// they depend on. Gradle runs that code on its own embedded Kotlin, so pin it to the oldest language level the
+// supported Gradle versions can handle. Otherwise it could call stdlib APIs missing at runtime, use newer language
+// features, or carry metadata that older build scripts can't read.
 
+// This version is as low as KGP allows -- older values in the `KotlinVersion` enum are unsupported.
+//
+// To see how the version relates to Gradle (and vice versa), see also:
+// - https://docs.gradle.org/current/userguide/compatibility.html#kotlin (Kotlin embedded by each Gradle version)
+// - https://kotlinlang.org/docs/gradle-configure-project.html#apply-the-plugin (Gradle versions supported by each KGP)
 val gradleKotlinVersion = @Suppress("DEPRECATION") KotlinVersion.KOTLIN_2_2
 
 fun KotlinCommonCompilerOptions.pinToGradleKotlin() {
