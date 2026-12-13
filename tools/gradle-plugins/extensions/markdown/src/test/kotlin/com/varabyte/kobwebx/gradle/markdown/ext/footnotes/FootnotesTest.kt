@@ -30,25 +30,25 @@ class FootnotesTest {
             fun Hello() {
                 org.jetbrains.compose.web.dom.P {
                     org.jetbrains.compose.web.dom.Text("First")
-                    org.jetbrains.compose.web.dom.Sup(attrs = { id("fnref-zebra") }) { org.jetbrains.compose.web.dom.A("#fn-zebra") { org.jetbrains.compose.web.dom.Text("1") } }
+                    org.jetbrains.compose.web.dom.Sup(attrs = { classes("footnote-ref"); id("fnref-zebra") }) { org.jetbrains.compose.web.dom.A("#fn-zebra") { org.jetbrains.compose.web.dom.Text("1") } }
                     org.jetbrains.compose.web.dom.Text(" and second")
-                    org.jetbrains.compose.web.dom.Sup(attrs = { id("fnref-apple") }) { org.jetbrains.compose.web.dom.A("#fn-apple") { org.jetbrains.compose.web.dom.Text("2") } }
+                    org.jetbrains.compose.web.dom.Sup(attrs = { classes("footnote-ref"); id("fnref-apple") }) { org.jetbrains.compose.web.dom.A("#fn-apple") { org.jetbrains.compose.web.dom.Text("2") } }
                     org.jetbrains.compose.web.dom.Text(".")
                 }
-                org.jetbrains.compose.web.dom.Section {
+                org.jetbrains.compose.web.dom.Section(attrs = { classes("footnotes") }) {
                     org.jetbrains.compose.web.dom.Ol {
                         org.jetbrains.compose.web.dom.Li(attrs = { id("fn-zebra") }) {
                             org.jetbrains.compose.web.dom.P {
                                 org.jetbrains.compose.web.dom.Text("Zebra note")
                                 org.jetbrains.compose.web.dom.Text(" ")
-                                org.jetbrains.compose.web.dom.A("#fnref-zebra", attrs = { attr("aria-label", "Back to reference 1") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
+                                org.jetbrains.compose.web.dom.A("#fnref-zebra", attrs = { classes("footnote-backref"); attr("aria-label", "Back to reference 1") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
                             }
                         }
                         org.jetbrains.compose.web.dom.Li(attrs = { id("fn-apple") }) {
                             org.jetbrains.compose.web.dom.P {
                                 org.jetbrains.compose.web.dom.Text("Apple note")
                                 org.jetbrains.compose.web.dom.Text(" ")
-                                org.jetbrains.compose.web.dom.A("#fnref-apple", attrs = { attr("aria-label", "Back to reference 2") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
+                                org.jetbrains.compose.web.dom.A("#fnref-apple", attrs = { classes("footnote-backref"); attr("aria-label", "Back to reference 2") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
                             }
                         }
                     }
@@ -76,20 +76,20 @@ class FootnotesTest {
             fun Hello() {
                 org.jetbrains.compose.web.dom.P {
                     org.jetbrains.compose.web.dom.Text("One")
-                    org.jetbrains.compose.web.dom.Sup(attrs = { id("fnref-note") }) { org.jetbrains.compose.web.dom.A("#fn-note") { org.jetbrains.compose.web.dom.Text("1") } }
+                    org.jetbrains.compose.web.dom.Sup(attrs = { classes("footnote-ref"); id("fnref-note") }) { org.jetbrains.compose.web.dom.A("#fn-note") { org.jetbrains.compose.web.dom.Text("1") } }
                     org.jetbrains.compose.web.dom.Text(", two")
-                    org.jetbrains.compose.web.dom.Sup(attrs = { id("fnref-note-2") }) { org.jetbrains.compose.web.dom.A("#fn-note") { org.jetbrains.compose.web.dom.Text("1") } }
+                    org.jetbrains.compose.web.dom.Sup(attrs = { classes("footnote-ref"); id("fnref-note-2") }) { org.jetbrains.compose.web.dom.A("#fn-note") { org.jetbrains.compose.web.dom.Text("1") } }
                     org.jetbrains.compose.web.dom.Text(".")
                 }
-                org.jetbrains.compose.web.dom.Section {
+                org.jetbrains.compose.web.dom.Section(attrs = { classes("footnotes") }) {
                     org.jetbrains.compose.web.dom.Ol {
                         org.jetbrains.compose.web.dom.Li(attrs = { id("fn-note") }) {
                             org.jetbrains.compose.web.dom.P {
                                 org.jetbrains.compose.web.dom.Text("Note")
                                 org.jetbrains.compose.web.dom.Text(" ")
-                                org.jetbrains.compose.web.dom.A("#fnref-note", attrs = { attr("aria-label", "Back to reference 1") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
+                                org.jetbrains.compose.web.dom.A("#fnref-note", attrs = { classes("footnote-backref"); attr("aria-label", "Back to reference 1") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
                                 org.jetbrains.compose.web.dom.Text(" ")
-                                org.jetbrains.compose.web.dom.A("#fnref-note-2", attrs = { attr("aria-label", "Back to reference 1-2") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E"); org.jetbrains.compose.web.dom.Sup { org.jetbrains.compose.web.dom.Text("2") } }
+                                org.jetbrains.compose.web.dom.A("#fnref-note-2", attrs = { classes("footnote-backref"); attr("aria-label", "Back to reference 1-2") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E"); org.jetbrains.compose.web.dom.Sup { org.jetbrains.compose.web.dom.Text("2") } }
                             }
                         }
                     }
@@ -122,36 +122,36 @@ class FootnotesTest {
             fun Hello() {
                 org.jetbrains.compose.web.dom.P {
                     org.jetbrains.compose.web.dom.Text("First")
-                    org.jetbrains.compose.web.dom.Sup(attrs = { id("fnref-a") }) { org.jetbrains.compose.web.dom.A("#fn-a") { org.jetbrains.compose.web.dom.Text("1") } }
+                    org.jetbrains.compose.web.dom.Sup(attrs = { classes("footnote-ref"); id("fnref-a") }) { org.jetbrains.compose.web.dom.A("#fn-a") { org.jetbrains.compose.web.dom.Text("1") } }
                     org.jetbrains.compose.web.dom.Text(".")
                 }
                 org.jetbrains.compose.web.dom.P {
                     org.jetbrains.compose.web.dom.Text("And second")
-                    org.jetbrains.compose.web.dom.Sup(attrs = { id("fnref-b") }) { org.jetbrains.compose.web.dom.A("#fn-b") { org.jetbrains.compose.web.dom.Text("2") } }
+                    org.jetbrains.compose.web.dom.Sup(attrs = { classes("footnote-ref"); id("fnref-b") }) { org.jetbrains.compose.web.dom.A("#fn-b") { org.jetbrains.compose.web.dom.Text("2") } }
                     org.jetbrains.compose.web.dom.Text(".")
                 }
-                org.jetbrains.compose.web.dom.Section {
+                org.jetbrains.compose.web.dom.Section(attrs = { classes("footnotes") }) {
                     org.jetbrains.compose.web.dom.Ol {
                         org.jetbrains.compose.web.dom.Li(attrs = { id("fn-a") }) {
                             org.jetbrains.compose.web.dom.P {
                                 org.jetbrains.compose.web.dom.Text("See also")
-                                org.jetbrains.compose.web.dom.Sup(attrs = { id("fnref-c") }) { org.jetbrains.compose.web.dom.A("#fn-c") { org.jetbrains.compose.web.dom.Text("3") } }
+                                org.jetbrains.compose.web.dom.Sup(attrs = { classes("footnote-ref"); id("fnref-c") }) { org.jetbrains.compose.web.dom.A("#fn-c") { org.jetbrains.compose.web.dom.Text("3") } }
                                 org.jetbrains.compose.web.dom.Text(" ")
-                                org.jetbrains.compose.web.dom.A("#fnref-a", attrs = { attr("aria-label", "Back to reference 1") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
+                                org.jetbrains.compose.web.dom.A("#fnref-a", attrs = { classes("footnote-backref"); attr("aria-label", "Back to reference 1") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
                             }
                         }
                         org.jetbrains.compose.web.dom.Li(attrs = { id("fn-b") }) {
                             org.jetbrains.compose.web.dom.P {
                                 org.jetbrains.compose.web.dom.Text("Second note")
                                 org.jetbrains.compose.web.dom.Text(" ")
-                                org.jetbrains.compose.web.dom.A("#fnref-b", attrs = { attr("aria-label", "Back to reference 2") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
+                                org.jetbrains.compose.web.dom.A("#fnref-b", attrs = { classes("footnote-backref"); attr("aria-label", "Back to reference 2") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
                             }
                         }
                         org.jetbrains.compose.web.dom.Li(attrs = { id("fn-c") }) {
                             org.jetbrains.compose.web.dom.P {
                                 org.jetbrains.compose.web.dom.Text("Third note")
                                 org.jetbrains.compose.web.dom.Text(" ")
-                                org.jetbrains.compose.web.dom.A("#fnref-c", attrs = { attr("aria-label", "Back to reference 3") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
+                                org.jetbrains.compose.web.dom.A("#fnref-c", attrs = { classes("footnote-backref"); attr("aria-label", "Back to reference 3") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
                             }
                         }
                     }
@@ -178,7 +178,7 @@ class FootnotesTest {
 
         output.assertContainsKotlin(
             """
-            org.jetbrains.compose.web.dom.Sup(attrs = { id("fnref-Note") }) { org.jetbrains.compose.web.dom.A("#fn-Note") { org.jetbrains.compose.web.dom.Text("1") } }
+            org.jetbrains.compose.web.dom.Sup(attrs = { classes("footnote-ref"); id("fnref-Note") }) { org.jetbrains.compose.web.dom.A("#fn-Note") { org.jetbrains.compose.web.dom.Text("1") } }
             """
         )
         output.assertContainsKotlin(
@@ -203,7 +203,7 @@ class FootnotesTest {
 
         output.assertContainsKotlin(
             """
-            org.jetbrains.compose.web.dom.Sup(attrs = { id("fnref-my-note") }) { org.jetbrains.compose.web.dom.A("#fn-my-note") { org.jetbrains.compose.web.dom.Text("1") } }
+            org.jetbrains.compose.web.dom.Sup(attrs = { classes("footnote-ref"); id("fnref-my-note") }) { org.jetbrains.compose.web.dom.A("#fn-my-note") { org.jetbrains.compose.web.dom.Text("1") } }
             """
         )
         output.assertContainsKotlin(
@@ -238,13 +238,13 @@ class FootnotesTest {
                 }
                 org.jetbrains.compose.web.dom.P {
                     org.jetbrains.compose.web.dom.Text("Text")
-                    org.jetbrains.compose.web.dom.Sup(attrs = { id("fnref-note") }) { org.jetbrains.compose.web.dom.A("#fn-note-2") { org.jetbrains.compose.web.dom.Text("1") } }
+                    org.jetbrains.compose.web.dom.Sup(attrs = { classes("footnote-ref"); id("fnref-note") }) { org.jetbrains.compose.web.dom.A("#fn-note-2") { org.jetbrains.compose.web.dom.Text("1") } }
                     org.jetbrains.compose.web.dom.Text(".")
                 }
                 org.jetbrains.compose.web.dom.H1(attrs = { id("fnref-note-2") }) {
                     org.jetbrains.compose.web.dom.Text("Fnref Note")
                 }
-                org.jetbrains.compose.web.dom.Section {
+                org.jetbrains.compose.web.dom.Section(attrs = { classes("footnotes") }) {
                     org.jetbrains.compose.web.dom.Ol {
                         org.jetbrains.compose.web.dom.Li(attrs = { id("fn-note-2") }) {
             """
@@ -273,19 +273,19 @@ class FootnotesTest {
                 org.example.components.Root {
                     org.jetbrains.compose.web.dom.P {
                         org.jetbrains.compose.web.dom.Text("Text")
-                        org.jetbrains.compose.web.dom.Sup(attrs = { id("fnref-1") }) { org.jetbrains.compose.web.dom.A("#fn-1") { org.jetbrains.compose.web.dom.Text("1") } }
+                        org.jetbrains.compose.web.dom.Sup(attrs = { classes("footnote-ref"); id("fnref-1") }) { org.jetbrains.compose.web.dom.A("#fn-1") { org.jetbrains.compose.web.dom.Text("1") } }
                         org.jetbrains.compose.web.dom.Text(".")
                     }
                     org.jetbrains.compose.web.dom.P {
                         org.jetbrains.compose.web.dom.Text("After")
                     }
-                    org.jetbrains.compose.web.dom.Section {
+                    org.jetbrains.compose.web.dom.Section(attrs = { classes("footnotes") }) {
                         org.jetbrains.compose.web.dom.Ol {
                             org.jetbrains.compose.web.dom.Li(attrs = { id("fn-1") }) {
                                 org.jetbrains.compose.web.dom.P {
                                     org.jetbrains.compose.web.dom.Text("Note")
                                     org.jetbrains.compose.web.dom.Text(" ")
-                                    org.jetbrains.compose.web.dom.A("#fnref-1", attrs = { attr("aria-label", "Back to reference 1") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
+                                    org.jetbrains.compose.web.dom.A("#fnref-1", attrs = { classes("footnote-backref"); attr("aria-label", "Back to reference 1") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
                                 }
                             }
                         }
@@ -319,20 +319,20 @@ class FootnotesTest {
                 org.example.components.Box {
                     org.jetbrains.compose.web.dom.P {
                         org.jetbrains.compose.web.dom.Text("Inside")
-                        org.jetbrains.compose.web.dom.Sup(attrs = { id("fnref-1") }) { org.jetbrains.compose.web.dom.A("#fn-1") { org.jetbrains.compose.web.dom.Text("1") } }
+                        org.jetbrains.compose.web.dom.Sup(attrs = { classes("footnote-ref"); id("fnref-1") }) { org.jetbrains.compose.web.dom.A("#fn-1") { org.jetbrains.compose.web.dom.Text("1") } }
                         org.jetbrains.compose.web.dom.Text(".")
                     }
                 }
                 org.jetbrains.compose.web.dom.P {
                     org.jetbrains.compose.web.dom.Text("After")
                 }
-                org.jetbrains.compose.web.dom.Section {
+                org.jetbrains.compose.web.dom.Section(attrs = { classes("footnotes") }) {
                     org.jetbrains.compose.web.dom.Ol {
                         org.jetbrains.compose.web.dom.Li(attrs = { id("fn-1") }) {
                             org.jetbrains.compose.web.dom.P {
                                 org.jetbrains.compose.web.dom.Text("Inner note")
                                 org.jetbrains.compose.web.dom.Text(" ")
-                                org.jetbrains.compose.web.dom.A("#fnref-1", attrs = { attr("aria-label", "Back to reference 1") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
+                                org.jetbrains.compose.web.dom.A("#fnref-1", attrs = { classes("footnote-backref"); attr("aria-label", "Back to reference 1") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
                             }
                         }
                     }
@@ -364,16 +364,16 @@ class FootnotesTest {
                 }
                 org.jetbrains.compose.web.dom.P {
                     org.jetbrains.compose.web.dom.Text("Outside")
-                    org.jetbrains.compose.web.dom.Sup(attrs = { id("fnref-1") }) { org.jetbrains.compose.web.dom.A("#fn-1") { org.jetbrains.compose.web.dom.Text("1") } }
+                    org.jetbrains.compose.web.dom.Sup(attrs = { classes("footnote-ref"); id("fnref-1") }) { org.jetbrains.compose.web.dom.A("#fn-1") { org.jetbrains.compose.web.dom.Text("1") } }
                     org.jetbrains.compose.web.dom.Text(".")
                 }
-                org.jetbrains.compose.web.dom.Section {
+                org.jetbrains.compose.web.dom.Section(attrs = { classes("footnotes") }) {
                     org.jetbrains.compose.web.dom.Ol {
                         org.jetbrains.compose.web.dom.Li(attrs = { id("fn-1") }) {
                             org.jetbrains.compose.web.dom.P {
                                 org.jetbrains.compose.web.dom.Text("Inner note")
                                 org.jetbrains.compose.web.dom.Text(" ")
-                                org.jetbrains.compose.web.dom.A("#fnref-1", attrs = { attr("aria-label", "Back to reference 1") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
+                                org.jetbrains.compose.web.dom.A("#fnref-1", attrs = { classes("footnote-backref"); attr("aria-label", "Back to reference 1") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
                             }
                         }
                     }
@@ -404,17 +404,17 @@ class FootnotesTest {
                 org.example.components.Box {
                     org.jetbrains.compose.web.dom.P {
                         org.jetbrains.compose.web.dom.Text("Inside")
-                        org.jetbrains.compose.web.dom.Sup(attrs = { id("fnref-1") }) { org.jetbrains.compose.web.dom.A("#fn-1") { org.jetbrains.compose.web.dom.Text("1") } }
+                        org.jetbrains.compose.web.dom.Sup(attrs = { classes("footnote-ref"); id("fnref-1") }) { org.jetbrains.compose.web.dom.A("#fn-1") { org.jetbrains.compose.web.dom.Text("1") } }
                         org.jetbrains.compose.web.dom.Text(".")
                     }
                 }
-                org.jetbrains.compose.web.dom.Section {
+                org.jetbrains.compose.web.dom.Section(attrs = { classes("footnotes") }) {
                     org.jetbrains.compose.web.dom.Ol {
                         org.jetbrains.compose.web.dom.Li(attrs = { id("fn-1") }) {
                             org.jetbrains.compose.web.dom.P {
                                 org.jetbrains.compose.web.dom.Text("Outer note")
                                 org.jetbrains.compose.web.dom.Text(" ")
-                                org.jetbrains.compose.web.dom.A("#fnref-1", attrs = { attr("aria-label", "Back to reference 1") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
+                                org.jetbrains.compose.web.dom.A("#fnref-1", attrs = { classes("footnote-backref"); attr("aria-label", "Back to reference 1") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
                             }
                         }
                     }
@@ -448,10 +448,10 @@ class FootnotesTest {
             fun Hello() {
                 org.jetbrains.compose.web.dom.P {
                     org.jetbrains.compose.web.dom.Text("Text")
-                    org.jetbrains.compose.web.dom.Sup(attrs = { id("fnref-list") }) { org.jetbrains.compose.web.dom.A("#fn-list") { org.jetbrains.compose.web.dom.Text("1") } }
+                    org.jetbrains.compose.web.dom.Sup(attrs = { classes("footnote-ref"); id("fnref-list") }) { org.jetbrains.compose.web.dom.A("#fn-list") { org.jetbrains.compose.web.dom.Text("1") } }
                     org.jetbrains.compose.web.dom.Text(".")
                 }
-                org.jetbrains.compose.web.dom.Section {
+                org.jetbrains.compose.web.dom.Section(attrs = { classes("footnotes") }) {
                     org.jetbrains.compose.web.dom.Ol {
                         org.jetbrains.compose.web.dom.Li(attrs = { id("fn-list") }) {
                             org.jetbrains.compose.web.dom.P {
@@ -466,7 +466,7 @@ class FootnotesTest {
                                 }
                             }
                             org.jetbrains.compose.web.dom.P {
-                                org.jetbrains.compose.web.dom.A("#fnref-list", attrs = { attr("aria-label", "Back to reference 1") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
+                                org.jetbrains.compose.web.dom.A("#fnref-list", attrs = { classes("footnote-backref"); attr("aria-label", "Back to reference 1") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
                             }
                         }
                     }
@@ -573,7 +573,7 @@ class FootnotesTest {
 
         output.assertContainsKotlin(
             """
-            org.jetbrains.compose.web.dom.Sup(attrs = { id("fnref-1") }) { com.example.MyLink("#fn-1") { org.jetbrains.compose.web.dom.Text("1") } }
+            org.jetbrains.compose.web.dom.Sup(attrs = { classes("footnote-ref"); id("fnref-1") }) { com.example.MyLink("#fn-1") { org.jetbrains.compose.web.dom.Text("1") } }
             """
         )
     }

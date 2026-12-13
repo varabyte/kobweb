@@ -280,9 +280,15 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
      *
      * Construct this with raw text. Its properties are escaped, ready to paste into generated code, like [ImageData]'s.
      */
-    inner class LinkData(destination: String, title: String? = null, ariaLabel: String? = null) {
+    inner class LinkData(
+        destination: String,
+        title: String? = null,
+        classes: List<String> = emptyList(),
+        ariaLabel: String? = null,
+    ) {
         val destination = destination.escapeSingleQuotedText()
         val title = title?.escapeSingleQuotedText()
+        val classes = classes.map { it.escapeSingleQuotedText() }
         val ariaLabel = ariaLabel?.escapeSingleQuotedText()
     }
 
@@ -373,6 +379,9 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
         a.convention { link.get().invoke(this, LinkData(it.destination, it.title)) }
         link.convention { link ->
             val attrCalls = listOfNotNull(
+                link.classes.takeIf { it.isNotEmpty() }?.let { classes ->
+                    "classes(${classes.joinToString { "\"$it\"" }})"
+                },
                 link.title?.let { "title(\"$it\")" },
                 link.ariaLabel?.let { "attr(\"aria-label\", \"$it\")" },
             ).joinToString("; ").takeIf { it.isNotEmpty() }
@@ -460,9 +469,10 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
             val referenceId = footnoteIds.referenceId(reference.label, reference.occurrence).escapeSingleQuotedText()
             // `definitionId` does not need escaping like `referenceId`; it will get escaped by `LinkData`.
             val linkCall = link.get().invoke(this, LinkData("#${footnoteIds.definitionId(reference.label)}"))
-            "$JB_DOM.Sup(attrs = { id(\"$referenceId\") }) { $linkCall { $JB_DOM.Text(\"${reference.number}\") } }"
+            val attrs = "attrs = { classes(\"footnote-ref\"); id(\"$referenceId\") }"
+            "$JB_DOM.Sup($attrs) { $linkCall { $JB_DOM.Text(\"${reference.number}\") } }"
         }
-        footnoteSection.convention { "$JB_DOM.Section" }
+        footnoteSection.convention { "$JB_DOM.Section(attrs = { classes(\"footnotes\") })" }
         footnoteDefinition.convention { definition ->
             "$JB_DOM.Li(attrs = { id(\"${footnoteIds.definitionId(definition.label).escapeSingleQuotedText()}\") })"
         }
@@ -474,8 +484,13 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
             }
             // `referenceId` does not need escaping here; it will get escaped by `LinkData`.
             val linkCall = link.get().invoke(
-                // The link's content is just an arrow, so the label tells screen readers where it goes
-                this, LinkData("#$referenceId", ariaLabel = "Back to reference $referenceName")
+                this,
+                LinkData(
+                    "#$referenceId",
+                    classes = listOf("footnote-backref"),
+                    // The link's content is just an arrow, so the label tells screen readers where it goes
+                    ariaLabel = "Back to reference $referenceName",
+                )
             )
             val content = buildString {
                 // `\uFE0E` (Variation Selector-15) ensures the arrow renders as text and not an emoji
