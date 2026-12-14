@@ -16,6 +16,9 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask
 // To see how the version relates to Gradle (and vice versa), see also:
 // - https://docs.gradle.org/current/userguide/compatibility.html#kotlin (Kotlin embedded by each Gradle version)
 // - https://kotlinlang.org/docs/gradle-configure-project.html#apply-the-plugin (Gradle versions supported by each KGP)
+//
+// When changing this version, also update the Gradle version that `GradleCompatibilityTest` in `:integration-tests`
+// builds with.
 val gradleKotlinVersion = @Suppress("DEPRECATION") KotlinVersion.KOTLIN_2_2
 
 fun KotlinCommonCompilerOptions.pinToGradleKotlin() {

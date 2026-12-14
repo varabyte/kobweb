@@ -52,3 +52,5 @@ include(":tools:ksp:ksp-test-utils")
 include(":tools:icons:codegen")
 include(":tools:icons:metadata")
 include(":tools:processor-common")
+
+include(":integration-tests")

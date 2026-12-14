@@ -1,0 +1,14 @@
+site:
+  title: "Site"
+
+server:
+  files:
+    dev:
+      contentRoot: "build/processedResources/js/main/public"
+      script: "build/kobweb/bundle/dev/site.js"
+      api: "build/libs/site.jar"
+    prod:
+      script: "build/kobweb/bundle/prod/site.js"
+      siteRoot: ".kobweb/site"
+
+  port: 8080
