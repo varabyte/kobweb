@@ -6,6 +6,12 @@ on:
     branches: [ 'dev' ]
   pull_request:
     branches: [ '*' ]
+  workflow_dispatch:
+    inputs:
+      run-integration-tests:
+        description: 'Also run integration tests (slow)'
+        type: boolean
+        default: false
 
 env:
   GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g"
@@ -27,3 +33,21 @@ jobs:
 
       - name: Build & Test
         run: ./gradlew build --stacktrace
+
+      # Integration tests download a browser, so cache it for subsequent runs
+
+      - name: Extract Browser Cache ID
+        if: ${{ inputs.run-integration-tests }}
+        id: browser-cache-id
+        run: echo "value=chromium-$(grep '^playwright = "' gradle/libs.versions.toml | cut -d'"' -f2)" >> $GITHUB_OUTPUT
+
+      - name: Cache Browser Dependencies
+        if: ${{ inputs.run-integration-tests }}
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ steps.browser-cache-id.outputs.value }}
+
+      - name: Integration Tests
+        if: ${{ inputs.run-integration-tests }}
+        run: ./gradlew :integration-tests:integrationTest --stacktrace
