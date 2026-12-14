@@ -1,6 +1,5 @@
 plugins {
     id("kobweb-compilation-settings")
-    id("kobweb-gradle-plugin-compatibility")
     alias(libs.plugins.kotlin.multiplatform)
     id("com.varabyte.kobweb.internal.publish")
 }

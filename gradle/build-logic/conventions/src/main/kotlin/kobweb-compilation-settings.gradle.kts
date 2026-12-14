@@ -4,6 +4,7 @@ import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmExtension
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
+import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 import org.jetbrains.kotlin.gradle.dsl.ReturnValueCheckerMode
 import org.jetbrains.kotlin.gradle.targets.jvm.KotlinJvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
@@ -34,10 +35,18 @@ fun ListProperty<String>.addJvmOnlyKobwebArgs() {
     add("-Xjdk-release=${jvmTarget.target}")
 }
 
+// region Features gated by version
+
+fun Property<KotlinVersion>.toReturnValueCheckerMode(): Provider<ReturnValueCheckerMode> =
+    map { if (it >= KotlinVersion.KOTLIN_2_3) ReturnValueCheckerMode.Full else ReturnValueCheckerMode.Disabled }
+        .orElse(ReturnValueCheckerMode.Full)
+
+// endregion
+
 pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
     configure<KotlinMultiplatformExtension> {
         @OptIn(ExperimentalKotlinGradlePluginApi::class)
-        returnValueCheckerMode = ReturnValueCheckerMode.Full
+        returnValueCheckerMode = compilerOptions.apiVersion.toReturnValueCheckerMode()
         targets.withType<KotlinJvmTarget>().configureEach {
             compilerOptions.freeCompilerArgs.addJvmOnlyKobwebArgs()
         }
@@ -47,7 +56,7 @@ pluginManager.withPlugin("org.jetbrains.kotlin.multiplatform") {
 pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
     configure<KotlinJvmExtension> {
         @OptIn(ExperimentalKotlinGradlePluginApi::class)
-        returnValueCheckerMode = ReturnValueCheckerMode.Full
+        returnValueCheckerMode = compilerOptions.apiVersion.toReturnValueCheckerMode()
         compilerOptions.freeCompilerArgs.addJvmOnlyKobwebArgs()
     }
 }
