@@ -67,7 +67,8 @@ class ProjectFixture(private val name: String) : TestRule {
     fun runner(vararg arguments: String): GradleRunner {
         return GradleRunner.create()
             .withProjectDir(projectDir)
-            .withArguments(*arguments)
+            // Stack traces make failures in a nested Gradle build much easier to diagnose
+            .withArguments(*arguments, "--stacktrace")
             .forwardOutput()
     }
 }
