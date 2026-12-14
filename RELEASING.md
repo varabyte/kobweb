@@ -4,6 +4,11 @@ Things to check before and after every release.
 
 ## Before the release
 
+### Run integration tests
+
+Run `./gradlew :integration-tests:integrationTest` to verify that all integration tests pass and don't surface any
+surprises.
+
 ### Update icon sets
 
 Each `frontend/silk-icons-*` module pins an upstream version with `silkIcons.version` in its `build.gradle.kts`. For
