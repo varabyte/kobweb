@@ -40,6 +40,7 @@ import com.varabyte.kobweb.silk.style.base
 import com.varabyte.kobweb.silk.style.breakpoint.Breakpoint
 import com.varabyte.kobweb.silk.style.breakpoint.displayIfAtLeast
 import com.varabyte.kobweb.silk.style.toModifier
+import com.varabyte.kobweb.silk.theme.colors.ColorMode
 import com.varabyte.kobweb.silk.theme.colors.palette.background
 import com.varabyte.kobweb.silk.theme.colors.palette.border
 import com.varabyte.kobweb.silk.theme.colors.palette.toPalette
@@ -92,6 +93,14 @@ private fun PopupCase(title: String, instructions: String, content: @Composable 
 @Composable
 private fun PopupTarget(text: String, modifier: Modifier = Modifier) {
     Box(PopupTargetStyle.toModifier().then(modifier)) { SpanText(text) }
+}
+
+@Composable
+private fun ColorModeButton(colorModeState: MutableState<ColorMode> = ColorMode.currentState) {
+    var colorMode by colorModeState
+    Button(onClick = { colorMode = colorMode.opposite }) {
+        Text("Toggle color mode")
+    }
 }
 
 @InitRoute
@@ -225,7 +234,7 @@ fun PopupsPage() {
                 Popover(ElementTarget.PreviousSibling, placement = PopupPlacement.Right, hideDelayMs = 300) {
                     Column(PopoverContentStyle.toModifier().gap(0.5.cssRem)) {
                         Link("#", "A link")
-                        Button({}) { Text("A button") }
+                        ColorModeButton()
                     }
                 }
             }
@@ -235,8 +244,9 @@ fun PopupsPage() {
             "Interactive tooltip",
             "Hover over the target, then move into the tooltip. It should stay open while the mouse is over it.\n\n" +
                 "In both light and dark mode, its link and button should use colors that suit the tooltip's inverted " +
-                "background, including when hovered."
+                "background."
         ) {
+            val pageColorModeState = ColorMode.currentState
             Row {
                 PopupTarget("Hover over me")
                 Tooltip(
@@ -247,7 +257,7 @@ fun PopupsPage() {
                 ) {
                     Column(Modifier.padding(0.5.cssRem).gap(0.5.cssRem)) {
                         Link("#", "A link")
-                        Button({}) { Text("A button") }
+                        ColorModeButton(pageColorModeState)
                     }
                 }
             }

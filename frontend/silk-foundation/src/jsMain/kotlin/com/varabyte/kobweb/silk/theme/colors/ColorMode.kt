@@ -35,7 +35,8 @@ enum class ColorMode {
          * The current color mode.
          *
          * By default, this will be a global color mode that affects the whole site. However, if you check this value
-         * within a `Surface` that sets the `colorModeOverride` parameter, it will fetch the local color mode instead.
+         * within a [ColorModeBox] or a `Surface` that sets the `colorModeOverride` parameter, it will fetch the local
+         * color mode instead.
          *
          * See also [currentState] if you need to modify the current color.
          */
@@ -61,8 +62,37 @@ enum class ColorMode {
      * }
      * ```
      */
-    fun provide() = LocalColorMode provides mutableStateOf(this)
+    @Suppress("DeprecatedCallableAddReplaceWith")
+    @Deprecated(
+        "You should call `MutableState<ColorMode>.provide()` instead. See its docs for example code, or use " +
+            "`ColorModeBox`."
+    )
+    @Composable
+    fun provide() = remember(this) { mutableStateOf(this) }.provide()
 }
+
+/**
+ * Provide this color mode state, useful within a [CompositionLocalProvider] call.
+ *
+ * Changes made through [ColorMode.currentState] within the block are written to this state, so its owner can react to
+ * them.
+ *
+ * Using this can be tricky, as you also need to set the state's [cssClass] on an element that parents the content.
+ * For example:
+ *
+ * ```
+ * val colorModeState = remember { mutableStateOf(ColorMode.DARK) }
+ * val colorMode by colorModeState
+ * Div(Modifier.classNames(colorMode.cssClass).toAttrs()) {
+ *     CompositionLocalProvider(colorModeState.provide()) {
+ *         // ColorMode.current returns DARK here, but any child can change it through ColorMode.currentState.
+ *     }
+ * }
+ * ```
+ *
+ * Consider using [ColorModeBox], which does this for you.
+ */
+fun MutableState<ColorMode>.provide() = LocalColorMode provides this
 
 /**
  * Returns the system color preference (which represents the user's device color preference).

@@ -19,7 +19,7 @@ import com.varabyte.kobweb.silk.style.addVariantBase
 import com.varabyte.kobweb.silk.style.base
 import com.varabyte.kobweb.silk.style.toModifier
 import com.varabyte.kobweb.silk.theme.colors.ColorMode
-import com.varabyte.kobweb.silk.theme.colors.cssClass
+import com.varabyte.kobweb.silk.theme.colors.ColorModeBox
 import com.varabyte.kobweb.silk.theme.colors.palette.SilkWidgetColorGroups
 import com.varabyte.kobweb.silk.theme.colors.palette.toPalette
 import com.varabyte.kobweb.silk.theme.colors.palette.tooltip
@@ -323,11 +323,7 @@ fun AdvancedTooltip(
         // Change the color mode for the content, not the popup element itself. The tooltip's colors come from the
         // palette, derived from the current page's color mode.
         val popupScope = this
-        Box(Modifier.classNames(contentColorMode.cssClass)) {
-            CompositionLocalProvider(contentColorMode.provide()) {
-                popupScope.content()
-            }
-        }
+        ColorModeBox(contentColorMode) { popupScope.content() }
         val placement = placement
         if (hasArrow && placement != null) {
             Box(

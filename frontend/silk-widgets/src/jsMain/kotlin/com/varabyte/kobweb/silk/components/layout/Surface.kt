@@ -19,8 +19,10 @@ import com.varabyte.kobweb.silk.style.vars.color.BackgroundColorVar
 import com.varabyte.kobweb.silk.style.vars.color.ColorVar
 import com.varabyte.kobweb.silk.theme.SilkTheme
 import com.varabyte.kobweb.silk.theme.colors.ColorMode
+import com.varabyte.kobweb.silk.theme.colors.ColorModeBox
 import com.varabyte.kobweb.silk.theme.colors.cssClass
 import com.varabyte.kobweb.silk.theme.colors.isSuffixedWith
+import com.varabyte.kobweb.silk.theme.colors.provide
 import com.varabyte.kobweb.silk.theme.colors.suffixedWith
 import com.varabyte.kobweb.silk.theme.colors.withColorModeSuffixRemoved
 import org.jetbrains.compose.web.dom.Div
@@ -52,6 +54,9 @@ val SurfaceStyle = CssStyle<SurfaceKind> {
  * for things like areas that are always light or always dark regardless of the site's overall theme. See also
  * [ColorMode.current] (for reading the color mode) and [ColorMode.currentState] if you need to change it.
  *
+ * A surface renders a background. If you want to define an area that is itself transparent, use [ColorModeBox]
+ * instead.
+ *
  * All Silk apps expect to have a root Surface at or near the top of their layout.
  */
 @Composable
@@ -62,19 +67,21 @@ fun Surface(
     ref: ElementRefScope<HTMLElement>? = null,
     content: @Composable () -> Unit
 ) {
+    // Remembered so content can change this surface's color mode through `ColorMode.currentState`
+    val colorModeState = remember(colorModeOverride) { colorModeOverride?.let { mutableStateOf(it) } }
     val surfaceModifier = SurfaceStyle.toModifier(variant)
         .then(modifier)
-        .thenIf(colorModeOverride != null) {
-            Modifier.classNames(colorModeOverride.cssClass)
+        .thenIf(colorModeState != null) {
+            Modifier.classNames(colorModeState.value.cssClass)
         }
 
-    if (colorModeOverride == null || ColorModeStrategy.current.useScope) {
+    if (colorModeState == null || ColorModeStrategy.current.useScope) {
         Div(
             surfaceModifier.toAttrs(),
         ) {
             registerRefScope(ref)
-            if (colorModeOverride != null) {
-                CompositionLocalProvider(colorModeOverride.provide()) {
+            if (colorModeState != null) {
+                CompositionLocalProvider(colorModeState.provide()) {
                     content()
                 }
             } else {
@@ -105,6 +112,7 @@ fun Surface(
                 // Children of the surface don't need to do this because their parent colormode scope will be set
                 // correctly.
                 val parentColorMode = ColorMode.current
+                val colorModeOverride by colorModeState
                 LaunchedEffect(parentColorMode, colorModeOverride) {
                     surfaceElement.classList.asList().forEach { className ->
                         val ident = CssIdent(className)
@@ -119,7 +127,7 @@ fun Surface(
                     }
                 }
 
-                CompositionLocalProvider(colorModeOverride.provide()) {
+                CompositionLocalProvider(colorModeState.provide()) {
                     content()
                 }
             }
