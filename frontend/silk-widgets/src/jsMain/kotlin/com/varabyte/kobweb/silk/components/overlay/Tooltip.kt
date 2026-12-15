@@ -8,6 +8,7 @@ import com.varabyte.kobweb.compose.foundation.layout.Box
 import com.varabyte.kobweb.compose.foundation.layout.Column
 import com.varabyte.kobweb.compose.ui.Modifier
 import com.varabyte.kobweb.compose.ui.graphics.Colors
+import com.varabyte.kobweb.compose.ui.graphics.isBright
 import com.varabyte.kobweb.compose.ui.modifiers.*
 import com.varabyte.kobweb.silk.components.text.SpanText
 import com.varabyte.kobweb.silk.defer.DeferringHost
@@ -17,6 +18,11 @@ import com.varabyte.kobweb.silk.style.CssStyleVariant
 import com.varabyte.kobweb.silk.style.addVariantBase
 import com.varabyte.kobweb.silk.style.base
 import com.varabyte.kobweb.silk.style.toModifier
+import com.varabyte.kobweb.silk.theme.colors.ColorMode
+import com.varabyte.kobweb.silk.theme.colors.cssClass
+import com.varabyte.kobweb.silk.theme.colors.palette.SilkWidgetColorGroups
+import com.varabyte.kobweb.silk.theme.colors.palette.toPalette
+import com.varabyte.kobweb.silk.theme.colors.palette.tooltip
 import org.jetbrains.compose.web.css.*
 import org.jetbrains.compose.web.dom.Br
 import org.w3c.dom.HTMLElement
@@ -188,7 +194,10 @@ val TooltipTextContainerStyle = CssStyle.base<TooltipKind.TextContainer> {
  *
  * See also: [Popover], which shows information without any outer decoration.
  *
-k * Note: For users who are only using silk widgets and not kobweb, then you must call [DeferringHost] yourself
+ * Tooltip content is rendered in the color mode that matches the tooltip's background color. In other words, if
+ * [SilkWidgetColorGroups.Tooltip.background] is a dark color, the color mode for the tooltip will be dark.
+ *
+ * Note: For users who are only using silk widgets and not kobweb, then you must call [DeferringHost] yourself
  * first, as a parent method that this lives under. See the method for more details.
  *
  * @param keepOpenStrategy The strategy for how to keep the tooltip open. If nothing is specified, then the tooltip
@@ -294,6 +303,12 @@ fun AdvancedTooltip(
     @Suppress("NAME_SHADOWING") val keepOpenStrategy =
         remember(keepOpenStrategy) { keepOpenStrategy ?: KeepPopupOpenStrategy.never() }
 
+    // Tooltip colors often contrast with the page's (Silk's default palette inverts them), so render content in the
+    // color mode that matches the tooltip's background. That way, color mode aware content (like links) picks colors
+    // meant for the tooltip, not the page.
+    val contentColorMode =
+        if (ColorMode.current.toPalette().tooltip.background.isBright) ColorMode.LIGHT else ColorMode.DARK
+
     AdvancedPopover(
         target,
         TooltipStyle.toModifier(variant).then(modifier), hiddenModifier,
@@ -305,7 +320,14 @@ fun AdvancedTooltip(
         keepOpenStrategy,
         ref
     ) {
-        content()
+        // Change the color mode for the content, not the popup element itself. The tooltip's colors come from the
+        // palette, derived from the current page's color mode.
+        val popupScope = this
+        Box(Modifier.classNames(contentColorMode.cssClass)) {
+            CompositionLocalProvider(contentColorMode.provide()) {
+                popupScope.content()
+            }
+        }
         val placement = placement
         if (hasArrow && placement != null) {
             Box(

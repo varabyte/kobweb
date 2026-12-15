@@ -33,6 +33,7 @@ import com.varabyte.kobweb.silk.components.overlay.PopupPlacement
 import com.varabyte.kobweb.silk.components.overlay.Tooltip
 import com.varabyte.kobweb.silk.components.overlay.TooltipTextContainerStyle
 import com.varabyte.kobweb.silk.components.overlay.manual
+import com.varabyte.kobweb.silk.components.overlay.onHover
 import com.varabyte.kobweb.silk.components.text.SpanText
 import com.varabyte.kobweb.silk.style.CssStyle
 import com.varabyte.kobweb.silk.style.base
@@ -215,22 +216,6 @@ fun PopupsPage() {
         }
 
         PopupCase(
-            "Color mode",
-            "Hover over the target in both light and dark mode. The link and button inside the tooltip should use " +
-                "the tooltip's inverted color mode, not the page's."
-        ) {
-            Row {
-                PopupTarget("Hover over me")
-                Tooltip(ElementTarget.PreviousSibling, placement = PopupPlacement.Right) {
-                    Column(Modifier.padding(0.5.cssRem).gap(0.5.cssRem)) {
-                        Link("#", "A link")
-                        Button({}) { Text("A button") }
-                    }
-                }
-            }
-        }
-
-        PopupCase(
             "Interactive popover",
             "Hover over the target, then move into the popover. It should stay open while the mouse is over it. " +
                 "Click its button and move the mouse away. It should stay open while the button has focus."
@@ -239,6 +224,28 @@ fun PopupsPage() {
                 PopupTarget("Hover over me")
                 Popover(ElementTarget.PreviousSibling, placement = PopupPlacement.Right, hideDelayMs = 300) {
                     Column(PopoverContentStyle.toModifier().gap(0.5.cssRem)) {
+                        Link("#", "A link")
+                        Button({}) { Text("A button") }
+                    }
+                }
+            }
+        }
+
+        PopupCase(
+            "Interactive tooltip",
+            "Hover over the target, then move into the tooltip. It should stay open while the mouse is over it.\n\n" +
+                "In both light and dark mode, its link and button should use colors that suit the tooltip's inverted " +
+                "background, including when hovered."
+        ) {
+            Row {
+                PopupTarget("Hover over me")
+                Tooltip(
+                    ElementTarget.PreviousSibling,
+                    placement = PopupPlacement.Right,
+                    hideDelayMs = 300,
+                    keepOpenStrategy = KeepPopupOpenStrategy.onHover(),
+                ) {
+                    Column(Modifier.padding(0.5.cssRem).gap(0.5.cssRem)) {
                         Link("#", "A link")
                         Button({}) { Text("A button") }
                     }
