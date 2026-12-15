@@ -148,7 +148,7 @@ private class PopoverStateController(
             // bypass the calculation step and jump straight into showing the popup
             state.elements.popupElement
                 // If the popup element was disposed and recreated at some point, its size will need to be recalculated.
-                ?.takeIf { it.getBoundingClientRect().let { rect -> rect.width * rect.height } > 0 }
+                ?.takeIf { it.offsetWidth * it.offsetHeight > 0 }
                 ?.let { finishShowing() }
         }, showHideSettings.showDelayMs)
     }

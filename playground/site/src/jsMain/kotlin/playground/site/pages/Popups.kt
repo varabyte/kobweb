@@ -32,6 +32,7 @@ import com.varabyte.kobweb.silk.components.overlay.OpenClosePopupStrategy
 import com.varabyte.kobweb.silk.components.overlay.Popover
 import com.varabyte.kobweb.silk.components.overlay.PopupPlacement
 import com.varabyte.kobweb.silk.components.overlay.PopupPlacementStrategy
+import com.varabyte.kobweb.silk.components.overlay.PopupVars
 import com.varabyte.kobweb.silk.components.overlay.Tooltip
 import com.varabyte.kobweb.silk.components.overlay.TooltipTextContainerStyle
 import com.varabyte.kobweb.silk.components.overlay.manual
@@ -206,6 +207,25 @@ fun PopupsPage() {
                     showDelayMs = 500,
                     hideDelayMs = 500,
                 )
+            }
+        }
+
+        PopupCase(
+            "Show and hide animation",
+            "Hover over the target. Its popover grows in as it fades in, and it should end up centered under the " +
+                "target, not off to one side."
+        ) {
+            Row {
+                PopupTarget("Hover over me")
+                AdvancedPopover(
+                    ElementTarget.PreviousSibling,
+                    Modifier.transition(
+                        Transition.group(listOf("opacity", "scale"), PopupVars.TransitionDuration.value())
+                    ),
+                    hiddenModifier = Modifier.scale(0.5),
+                ) {
+                    Box(PopoverContentStyle.toModifier()) { SpanText("A popover that grows in") }
+                }
             }
         }
 

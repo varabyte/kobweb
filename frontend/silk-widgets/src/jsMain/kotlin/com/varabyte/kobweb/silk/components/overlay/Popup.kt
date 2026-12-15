@@ -90,7 +90,9 @@ abstract class PopupPlacementStrategy {
      *
      * @param placementElement The element in the DOM that this popup should be placed relative to.
      * @param popupElement The backing element for the popup itself. Its position at this point is not yet finalized,
-     *   so you should usually just need to check its size values (i.e. width and height).
+     *   so you should usually just need to check its size values (i.e. width and height). Prefer `offsetWidth` and
+     *   `offsetHeight` over `getBoundingClientRect()`, since the popup may be mid-animation, and bounding rects include
+     *   transforms.
      */
     abstract fun init(placementElement: HTMLElement, popupElement: HTMLElement)
 
@@ -229,9 +231,8 @@ abstract class PopupPlacementStrategy {
 
                 override fun calculate(): PositionAndPlacement {
                     val placementBounds = placementElement!!.getBoundingClientRect()
-                    val popupBounds = popupElement!!.getBoundingClientRect()
-                    val popupWidth = popupBounds.width
-                    val popupHeight = popupBounds.height
+                    val popupWidth = popupElement!!.offsetWidth.toDouble()
+                    val popupHeight = popupElement!!.offsetHeight.toDouble()
 
                     // TODO: Add fallback behavior, so if the requested placement ends up with the popup off the screen,
                     //  try opposite sides so the final placement is always on screen.
