@@ -1,5 +1,7 @@
 package com.varabyte.kobweb.silk.components.overlay
 
+import com.varabyte.kobweb.browser.dom.DocumentVisibilityState
+import com.varabyte.kobweb.browser.dom.visibilityState
 import com.varabyte.kobweb.browser.events.EventListenerManager
 import kotlinx.browser.document
 import kotlinx.browser.window
@@ -58,6 +60,7 @@ val OpenClosePopupStrategy.isOpen: Boolean get() = requestFlow.value == OpenClos
  */
 fun OpenClosePopupStrategy.Companion.onHover() = object : OpenClosePopupStrategy() {
     private var manager: EventListenerManager? = null
+    private var documentManager: EventListenerManager? = null
 
     override fun init(targetElement: HTMLElement) {
         manager = EventListenerManager(targetElement).apply {
@@ -65,11 +68,22 @@ fun OpenClosePopupStrategy.Companion.onHover() = object : OpenClosePopupStrategy
             addEventListener("mouseleave") { emitRequest(OpenClose.CLOSE) }
             if (targetElement.matches(":hover")) emitRequest(OpenClose.OPEN)
         }
+
+        // Leaving the page doesn't end a hover for touch screens. They send a mouseenter when you tap, but no
+        // mouseleave until you tap somewhere else, so a link that opens a new tab would still have its popup open on
+        // return.
+        documentManager = EventListenerManager(document).apply {
+            addEventListener("visibilitychange") {
+                if (document.visibilityState == DocumentVisibilityState.HIDDEN) emitRequest(OpenClose.CLOSE)
+            }
+        }
     }
 
     override fun reset() {
         manager!!.clearAllListeners()
         manager = null
+        documentManager!!.clearAllListeners()
+        documentManager = null
     }
 }
 

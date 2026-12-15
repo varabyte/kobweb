@@ -211,19 +211,35 @@ fun PopupsPage() {
 
         PopupCase(
             "Switching tabs",
-            "Click the link to open a new tab, then come back to this one. The tooltip should be closed."
+            "Click the link to open a new tab, then come back to this one. The tooltip should be closed.\n\n" +
+                "Then hover over the target and click the link inside its popover. After coming back, the popover " +
+                "should be closed too."
         ) {
-            Row {
-                Link(
-                    "https://example.com",
-                    "Click to open a new tab",
-                    openExternalLinksStrategy = OpenLinkStrategy.IN_NEW_TAB
-                )
-                Tooltip(
-                    ElementTarget.PreviousSibling,
-                    "This tooltip should not remain open after coming back to this page",
-                    placement = PopupPlacement.Right
-                )
+            Column(Modifier.gap(0.5.cssRem)) {
+                Row {
+                    Link(
+                        "https://example.com",
+                        "Click to open a new tab",
+                        openExternalLinksStrategy = OpenLinkStrategy.IN_NEW_TAB
+                    )
+                    Tooltip(
+                        ElementTarget.PreviousSibling,
+                        "This tooltip should not remain open after coming back to this page",
+                        placement = PopupPlacement.Right
+                    )
+                }
+                Row {
+                    PopupTarget("Hover over me")
+                    Popover(ElementTarget.PreviousSibling, placement = PopupPlacement.Right, hideDelayMs = 300) {
+                        Box(PopoverContentStyle.toModifier()) {
+                            Link(
+                                "https://example.com",
+                                "Click to open a new tab",
+                                openExternalLinksStrategy = OpenLinkStrategy.IN_NEW_TAB
+                            )
+                        }
+                    }
+                }
             }
         }
 
