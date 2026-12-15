@@ -44,6 +44,13 @@ abstract class OpenClosePopupStrategy {
 
     /**
      * Release resources (if necessary) allocated by [init].
+     *
+     * This is called when the strategy is detached from its target element, either because the popup is going away or
+     * because it's moving to a different target, in which case [init] is called again afterwards.
+     *
+     * If this strategy's requests only come from listeners registered on the target element, consider requesting
+     * [OpenClose.CLOSE] here. Otherwise, a popup those listeners opened could be left open, since nothing else would
+     * close it.
      */
     open fun reset() = Unit
 
@@ -84,6 +91,8 @@ fun OpenClosePopupStrategy.Companion.onHover() = object : OpenClosePopupStrategy
         manager = null
         documentManager!!.clearAllListeners()
         documentManager = null
+        // Without its listeners, nothing could end a hover that's in progress
+        emitRequest(OpenClose.CLOSE)
     }
 }
 
@@ -111,6 +120,8 @@ fun OpenClosePopupStrategy.Companion.onFocus() = object : OpenClosePopupStrategy
     override fun reset() {
         manager!!.clearAllListeners()
         manager = null
+        // Without its listeners, nothing could end a focus that's in progress
+        emitRequest(OpenClose.CLOSE)
     }
 }
 

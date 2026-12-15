@@ -4,7 +4,7 @@ import androidx.compose.runtime.*
 import com.varabyte.kobweb.browser.dom.ElementTarget
 import com.varabyte.kobweb.browser.dom.observers.ResizeObserver
 import com.varabyte.kobweb.compose.dom.ElementRefScope
-import com.varabyte.kobweb.compose.dom.disposableRef
+import com.varabyte.kobweb.compose.dom.ref
 import com.varabyte.kobweb.compose.dom.refScope
 import com.varabyte.kobweb.compose.foundation.layout.Box
 import com.varabyte.kobweb.compose.ui.Modifier
@@ -230,6 +230,22 @@ private class PopoverStateController(
     }
 }
 
+/**
+ * Keeps an [OpenClosePopupStrategy] attached to one target element at a time.
+ *
+ * In practice, a popover's target element rarely changes, but it can. When it does, resetting the strategy gives any
+ * popup it opened a chance to close.
+ */
+private class StrategyTarget(private val strategy: OpenClosePopupStrategy) {
+    var element: HTMLElement? = null
+        set(value) {
+            if (field === value) return
+            if (field != null) strategy.reset()
+            field = value
+            value?.let { strategy.init(it) }
+        }
+}
+
 private class PopoverElements(
     srcElement: HTMLElement,
     popupTarget: ElementTarget,
@@ -385,21 +401,26 @@ fun AdvancedPopover(
             PopoverStateController(openCloseStrategy, showHideSettings, placementStrategy, keepOpenStrategy)
         }
 
+    // The element finder below reruns on most recompositions, but usually finds the same target element again. Only
+    // move the strategy when the target element actually changes, since resetting it ends any interaction in progress.
+    val strategyTarget = remember(openCloseStrategy) { StrategyTarget(openCloseStrategy) }
+    DisposableEffect(strategyTarget) { onDispose { strategyTarget.element = null } }
+
     // Create a dummy element whose purpose is to search for the target element that we want to attach a popup to.
     Box(
         Modifier.display(DisplayStyle.None),
-        ref = disposableRef(popoverStateController, target, placementTarget) { element ->
+        ref = ref(popoverStateController, target, placementTarget) { element ->
             try {
                 val popoverElements = PopoverElements(element, target, placementTarget).apply {
                     // The popupElement is created in the Deferred block below with its own lifecycle, and it should
                     // carry over across this "element finder" element being disposed and recreated.
                     popupElement = (popoverStateController.state as? PopoverState.Initialized)?.elements?.popupElement
                 }
-                popoverElements.targetElement.apply { openCloseStrategy.init(this) }
+                strategyTarget.element = popoverElements.targetElement
                 popoverStateController.updateElements(popoverElements)
             } catch (_: IllegalStateException) {
+                strategyTarget.element = null
             }
-            onDispose { openCloseStrategy.reset() }
         }
     )
 
