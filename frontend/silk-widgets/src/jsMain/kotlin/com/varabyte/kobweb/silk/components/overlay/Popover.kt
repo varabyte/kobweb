@@ -312,6 +312,8 @@ private class PopupPositionObserver(placementElement: HTMLElement, popupElement:
  *   original [target] will be used.
  * @param showDelayMs If set, there will be a delay before the popup is shown after the mouse enters the target.
  * @param hideDelayMs If set, there will be a delay before the popup is hidden after the mouse leaves the target.
+ * @param openCloseStrategy A strategy to control when the popup should open and close. If not specified, the popup
+ *   will open when the user either hovers over or sets focus to the target element. See also: [OpenClosePopupStrategy].
  * @param keepOpenStrategy Once a popup is open, this strategy controls how it should decide to stay open. If no
  *   strategy is passed in, the popup will stay open as long as the mouse is over it or if any child inside of it has
  *   focus. See also: [KeepPopupOpenStrategy].
@@ -326,6 +328,7 @@ fun Popover(
     placementTarget: ElementTarget? = null,
     showDelayMs: Int = 0,
     hideDelayMs: Int = 0,
+    openCloseStrategy: OpenClosePopupStrategy? = null,
     keepOpenStrategy: KeepPopupOpenStrategy? = null,
     ref: ElementRefScope<HTMLElement>? = null,
     content: @Composable PopupScope.() -> Unit,
@@ -337,6 +340,7 @@ fun Popover(
         modifier = modifier,
         showDelayMs = showDelayMs,
         hideDelayMs = hideDelayMs,
+        openCloseStrategy = openCloseStrategy,
         placementTarget = placementTarget,
         placementStrategy = placementStrategy,
         keepOpenStrategy = keepOpenStrategy,
@@ -354,8 +358,6 @@ fun Popover(
  * @param hiddenModifier An additional modifier to apply when the popup is in its hidden state. You can use this to
  *   create contrasting animations between when the popup is hidden and visible, e.g. by adding a scaling or panning
  *   effect. Note that popups will always have their opacity set to 0 when hidden, so you don't need to specify that.
- * @param openCloseStrategy A strategy to control when the popup should open and close. If not specified, the popup
- *   will open when the user either hovers over or sets focus to the target element.
  * @param placementStrategy A strategy to control the popup's final placement and position. If not specified, the popup
  *   will use a default strategy that places the popover below the target element.
  */

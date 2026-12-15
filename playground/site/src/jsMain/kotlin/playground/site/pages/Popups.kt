@@ -222,10 +222,10 @@ fun PopupsPage() {
             val openCloseStrategy = remember { OpenClosePopupStrategy.timed(2000) }
             Row {
                 Button({ openCloseStrategy.showAndStartTimer() }) { Text("Copy") }
-                AdvancedTooltip(
+                Tooltip(
                     ElementTarget.PreviousSibling,
                     "Copied!",
-                    placementStrategy = remember { PopupPlacementStrategy.of(PopupPlacement.Right) },
+                    placement = PopupPlacement.Right,
                     openCloseStrategy = openCloseStrategy,
                 )
             }

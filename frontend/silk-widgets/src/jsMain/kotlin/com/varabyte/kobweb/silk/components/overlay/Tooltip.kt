@@ -200,6 +200,8 @@ val TooltipTextContainerStyle = CssStyle.base<TooltipKind.TextContainer> {
  * Note: For users who are only using silk widgets and not kobweb, then you must call [DeferringHost] yourself
  * first, as a parent method that this lives under. See the method for more details.
  *
+ * @param openCloseStrategy The strategy for when to open and close the tooltip. If nothing is specified, then the
+ *   tooltip will open while the user hovers over or focuses the target element. See also [OpenClosePopupStrategy].
  * @param keepOpenStrategy The strategy for how to keep the tooltip open. If nothing is specified, then the tooltip
  *   will close whenever the user moves the mouse away from the target element.
  */
@@ -214,6 +216,7 @@ fun Tooltip(
     placementTarget: ElementTarget? = null,
     showDelayMs: Int = 0,
     hideDelayMs: Int = 0,
+    openCloseStrategy: OpenClosePopupStrategy? = null,
     keepOpenStrategy: KeepPopupOpenStrategy? = null,
     ref: ElementRefScope<HTMLElement>? = null,
     content: @Composable PopupScope.() -> Unit,
@@ -228,7 +231,7 @@ fun Tooltip(
         hasArrow,
         showDelayMs,
         hideDelayMs,
-        openCloseStrategy = null,
+        openCloseStrategy,
         placementTarget,
         placementStrategy,
         keepOpenStrategy,
@@ -257,6 +260,7 @@ fun Tooltip(
     placementTarget: ElementTarget? = null,
     showDelayMs: Int = 0,
     hideDelayMs: Int = 0,
+    openCloseStrategy: OpenClosePopupStrategy? = null,
     keepOpenStrategy: KeepPopupOpenStrategy? = null,
     ref: ElementRefScope<HTMLElement>? = null,
 ) {
@@ -271,7 +275,7 @@ fun Tooltip(
         hasArrow,
         showDelayMs,
         hideDelayMs,
-        openCloseStrategy = null,
+        openCloseStrategy,
         placementTarget,
         placementStrategy,
         keepOpenStrategy,
