@@ -36,7 +36,11 @@ import com.varabyte.kobweb.silk.components.overlay.PopupVars
 import com.varabyte.kobweb.silk.components.overlay.Tooltip
 import com.varabyte.kobweb.silk.components.overlay.TooltipTextContainerStyle
 import com.varabyte.kobweb.silk.components.overlay.manual
+import com.varabyte.kobweb.silk.components.overlay.observed
+import com.varabyte.kobweb.silk.components.overlay.onFocus
 import com.varabyte.kobweb.silk.components.overlay.onHover
+import com.varabyte.kobweb.silk.components.overlay.plus
+import com.varabyte.kobweb.silk.components.overlay.timed
 import com.varabyte.kobweb.silk.components.text.SpanText
 import com.varabyte.kobweb.silk.style.CssStyle
 import com.varabyte.kobweb.silk.style.base
@@ -211,6 +215,23 @@ fun PopupsPage() {
         }
 
         PopupCase(
+            "Timed",
+            "Click the button. Its tooltip should show up for two seconds, at which point it will close, even if " +
+                "the mouse stays over the button. Clicking again restarts the timer."
+        ) {
+            val openCloseStrategy = remember { OpenClosePopupStrategy.timed(2000) }
+            Row {
+                Button({ openCloseStrategy.showAndStartTimer() }) { Text("Copy") }
+                AdvancedTooltip(
+                    ElementTarget.PreviousSibling,
+                    "Copied!",
+                    placementStrategy = remember { PopupPlacementStrategy.of(PopupPlacement.Right) },
+                    openCloseStrategy = openCloseStrategy,
+                )
+            }
+        }
+
+        PopupCase(
             "Show and hide animation",
             "Hover over the target. Its popover grows in as it fades in, and it should end up centered under the " +
                 "target, not off to one side."
@@ -297,6 +318,39 @@ fun PopupsPage() {
                     Column(Modifier.padding(0.5.cssRem).gap(0.5.cssRem)) {
                         Link("#", "A link")
                         ColorModeButton(pageColorModeState)
+                    }
+                }
+            }
+        }
+
+        PopupCase(
+            "Nested popovers",
+            "Hover over the target, then move into its popover and over the inner target there. Move into the inner " +
+                "popover. Both popovers should stay open while the mouse is over the inner one, and both should " +
+                "close once it leaves."
+        ) {
+            val innerKeepOpenStrategy = remember { KeepPopupOpenStrategy.onHover() + KeepPopupOpenStrategy.onFocus() }
+            val outerKeepOpenStrategy = remember {
+                KeepPopupOpenStrategy.onHover() + KeepPopupOpenStrategy.onFocus() + innerKeepOpenStrategy.observed()
+            }
+            Row {
+                PopupTarget("Hover over me")
+                Popover(
+                    ElementTarget.PreviousSibling,
+                    placement = PopupPlacement.Right,
+                    hideDelayMs = 300,
+                    keepOpenStrategy = outerKeepOpenStrategy,
+                ) {
+                    Box(PopoverContentStyle.toModifier()) {
+                        PopupTarget("Inner target")
+                        Popover(
+                            ElementTarget.PreviousSibling,
+                            placement = PopupPlacement.Bottom,
+                            hideDelayMs = 300,
+                            keepOpenStrategy = innerKeepOpenStrategy,
+                        ) {
+                            Box(PopoverContentStyle.toModifier()) { SpanText("Inner popover") }
+                        }
                     }
                 }
             }
