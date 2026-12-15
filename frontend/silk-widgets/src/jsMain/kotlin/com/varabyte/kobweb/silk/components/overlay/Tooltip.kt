@@ -221,7 +221,7 @@ fun Tooltip(
     ref: ElementRefScope<HTMLElement>? = null,
     content: @Composable PopupScope.() -> Unit,
 ) {
-    val placementStrategy = remember(placement) { PopupPlacementStrategy.of(placement, offsetPixels) }
+    val placementStrategy = remember(placement, offsetPixels) { PopupPlacementStrategy.of(placement, offsetPixels) }
 
     AdvancedTooltip(
         target,
@@ -264,7 +264,7 @@ fun Tooltip(
     keepOpenStrategy: KeepPopupOpenStrategy? = null,
     ref: ElementRefScope<HTMLElement>? = null,
 ) {
-    val placementStrategy = remember(placement) { PopupPlacementStrategy.of(placement, offsetPixels) }
+    val placementStrategy = remember(placement, offsetPixels) { PopupPlacementStrategy.of(placement, offsetPixels) }
 
     AdvancedTooltip(
         target,
