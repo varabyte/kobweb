@@ -2,6 +2,7 @@ package com.varabyte.kobweb.silk.components.overlay
 
 import androidx.compose.runtime.*
 import com.varabyte.kobweb.browser.dom.ElementTarget
+import com.varabyte.kobweb.browser.dom.observers.ResizeObserver
 import com.varabyte.kobweb.compose.dom.ElementRefScope
 import com.varabyte.kobweb.compose.dom.disposableRef
 import com.varabyte.kobweb.compose.dom.refScope
@@ -20,6 +21,9 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import org.jetbrains.compose.web.css.*
 import org.w3c.dom.HTMLElement
+import org.w3c.dom.MutationObserver
+import org.w3c.dom.MutationObserverInit
+import org.w3c.dom.events.EventListener
 
 // Convenience class to collect a bunch of parameters into a single place
 private class PopoverShowHideSettings(
@@ -65,12 +69,23 @@ private sealed interface PopoverState {
 
     class Shown(
         override var elements: PopoverElements,
-        placementStrategy: PopupPlacementStrategy,
+        private val placementStrategy: PopupPlacementStrategy,
     ) : Showing {
-        private val positionAndPlacement = placementStrategy.calculate()
+        // Kept in Compose state, so whenever Compose reapplies the popup's styles, it uses the latest position
+        private var positionAndPlacement by mutableStateOf(placementStrategy.calculate())
 
-        override val modifier = Modifier.then(positionAndPlacement.position.toModifier())
-        override val placement = positionAndPlacement.placement
+        fun recalculate() {
+            positionAndPlacement = placementStrategy.calculate()
+            // Compose only applies the new state on its next frame, which shows up as a one frame flicker when the
+            // popup resizes, so also move the element now. Both come from the same calculation, so they can't conflict.
+            elements.popupElement?.style?.apply {
+                top = positionAndPlacement.position.top.toString()
+                left = positionAndPlacement.position.left.toString()
+            }
+        }
+
+        override val modifier get() = positionAndPlacement.position.toModifier()
+        override val placement get() = positionAndPlacement.placement
     }
 
     class Hiding(
@@ -164,6 +179,10 @@ private class PopoverStateController(
         _state = PopoverState.Shown(state.elements, placementStrategy)
     }
 
+    fun recalculatePosition() {
+        (_state as? PopoverState.Shown)?.recalculate()
+    }
+
     fun requestHidePopup() {
         val state = _state
         if (state is PopoverState.FoundElements) {
@@ -229,6 +248,33 @@ private class PopoverElements(
     // if we end up back in the "Calculation" state later (this can happen when you flail your mouse cursor wildly
     // across multiple elements that have popups attached to them), we can fast-forward to the "Show" step.
     var popupElement: HTMLElement? = null
+}
+
+/** Calls [onChange] whenever something happens that could move a popup away from where it should be placed. */
+private class PopupPositionObserver(placementElement: HTMLElement, popupElement: HTMLElement, onChange: () -> Unit) {
+    private val resizeObserver = ResizeObserver { _ -> onChange() }.apply {
+        observe(popupElement)
+        observe(placementElement)
+    }
+
+    // Follow placement element if it moves around (e.g. margin changes)
+    private val mutationObserver = MutationObserver { _, _ -> onChange() }.apply {
+        observe(placementElement, MutationObserverInit(attributes = true, attributeFilter = arrayOf("style")))
+    }
+
+    private val windowListener = EventListener { onChange() }
+
+    init {
+        window.addEventListener("scroll", windowListener)
+        window.addEventListener("resize", windowListener)
+    }
+
+    fun dispose() {
+        resizeObserver.disconnect()
+        mutationObserver.disconnect()
+        window.removeEventListener("scroll", windowListener)
+        window.removeEventListener("resize", windowListener)
+    }
 }
 
 /**
@@ -373,11 +419,16 @@ fun AdvancedPopover(
                 },
             ref = refScope {
                 disposableRef { popupElement ->
-                    placementStrategy.init(visiblePopoverState.elements.placementElement, popupElement)
+                    val placementElement = visiblePopoverState.elements.placementElement
+                    placementStrategy.init(placementElement, popupElement)
                     popoverStateController.updatePopupElement(popupElement)
                     popoverStateController.finishShowing()
+                    val positionObserver = PopupPositionObserver(placementElement, popupElement) {
+                        popoverStateController.recalculatePosition()
+                    }
 
                     onDispose {
+                        positionObserver.dispose()
                         popoverStateController.clearPopupElement()
                         popoverStateController.resetToFoundElements()
                         placementStrategy.reset()

@@ -1,7 +1,6 @@
 package com.varabyte.kobweb.silk.components.overlay
 
 import androidx.compose.runtime.*
-import com.varabyte.kobweb.browser.dom.observers.ResizeObserver
 import com.varabyte.kobweb.compose.css.*
 import com.varabyte.kobweb.compose.css.Transition
 import com.varabyte.kobweb.compose.foundation.layout.BoxScope
@@ -12,13 +11,9 @@ import com.varabyte.kobweb.silk.style.ComponentKind
 import com.varabyte.kobweb.silk.style.CssStyle
 import com.varabyte.kobweb.silk.style.base
 import com.varabyte.kobweb.silk.style.vars.animation.TransitionDurationVars
-import kotlinx.browser.window
 import org.jetbrains.compose.web.css.*
 import org.w3c.dom.DOMRect
 import org.w3c.dom.HTMLElement
-import org.w3c.dom.MutationObserver
-import org.w3c.dom.MutationObserverInit
-import org.w3c.dom.events.EventListener
 
 object PopupVars {
     val TransitionDuration by StyleVariable(prefix = "silk", defaultFallback = TransitionDurationVars.Fast.value())
@@ -77,15 +72,14 @@ enum class PopupPlacement {
 @Immutable // TODO(#554): Remove annotation after upstream fix
 class PopupScope(val placement: PopupPlacement?) : BoxScope
 
-private fun HTMLElement.updatePosition(position: PopupPlacementStrategy.Position) {
-    style.top = "${position.top}"
-    style.left = "${position.left}"
-}
-
 /**
  * A contract to control how a popup should be placed relative to some placement element.
  *
  * See [calculate], which must be implemented by any implementing classes.
+ *
+ * While the popup is shown, it calls [calculate] again whenever the popup or placement element resizes, the placement
+ * element's style changes, or the window scrolls or resizes, so implementations don't need to watch for those
+ * themselves.
  */
 abstract class PopupPlacementStrategy {
     class Position(val top: CSSLengthNumericValue, val left: CSSLengthNumericValue)
@@ -228,33 +222,9 @@ abstract class PopupPlacementStrategy {
                 private var placementElement: HTMLElement? = null
                 private var popupElement: HTMLElement? = null
 
-                private var resizeObserver: ResizeObserver? = null
-                private var mutationObserver: MutationObserver? = null
-
-                private fun updatePopupPosition() {
-                    popupElement!!.updatePosition(calculate().position)
-                }
-
-                private val updatePopupPositionListener = EventListener { updatePopupPosition() }
-
                 override fun init(placementElement: HTMLElement, popupElement: HTMLElement) {
                     this.placementElement = placementElement
                     this.popupElement = popupElement
-
-                    resizeObserver = ResizeObserver { _ -> updatePopupPosition() }.apply {
-                        observe(popupElement)
-                        observe(placementElement)
-                    }
-                    // Follow placement element if it moves around (e.g. margin changes)
-                    mutationObserver = MutationObserver { _, _ -> updatePopupPosition() }.apply {
-                        observe(
-                            placementElement,
-                            MutationObserverInit(attributes = true, attributeFilter = arrayOf("style"))
-                        )
-                    }
-
-                    window.addEventListener("scroll", updatePopupPositionListener)
-                    window.addEventListener("resize", updatePopupPositionListener)
                 }
 
                 override fun calculate(): PositionAndPlacement {
@@ -274,13 +244,6 @@ abstract class PopupPlacementStrategy {
                 override fun reset() {
                     placementElement = null
                     popupElement = null
-
-                    resizeObserver!!.disconnect(); resizeObserver = null
-                    mutationObserver!!.disconnect(); mutationObserver = null
-
-                    window.removeEventListener("scroll", updatePopupPositionListener)
-                    window.removeEventListener("resize", updatePopupPositionListener)
-
                 }
             }
 

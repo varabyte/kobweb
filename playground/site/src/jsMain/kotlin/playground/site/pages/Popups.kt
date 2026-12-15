@@ -25,11 +25,13 @@ import com.varabyte.kobweb.silk.components.forms.TextInput
 import com.varabyte.kobweb.silk.components.layout.SimpleGrid
 import com.varabyte.kobweb.silk.components.layout.numColumns
 import com.varabyte.kobweb.silk.components.navigation.Link
+import com.varabyte.kobweb.silk.components.overlay.AdvancedPopover
 import com.varabyte.kobweb.silk.components.overlay.AdvancedTooltip
 import com.varabyte.kobweb.silk.components.overlay.KeepPopupOpenStrategy
 import com.varabyte.kobweb.silk.components.overlay.OpenClosePopupStrategy
 import com.varabyte.kobweb.silk.components.overlay.Popover
 import com.varabyte.kobweb.silk.components.overlay.PopupPlacement
+import com.varabyte.kobweb.silk.components.overlay.PopupPlacementStrategy
 import com.varabyte.kobweb.silk.components.overlay.Tooltip
 import com.varabyte.kobweb.silk.components.overlay.TooltipTextContainerStyle
 import com.varabyte.kobweb.silk.components.overlay.manual
@@ -47,6 +49,7 @@ import com.varabyte.kobweb.silk.theme.colors.palette.toPalette
 import org.jetbrains.compose.web.css.*
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Text
+import org.w3c.dom.HTMLElement
 import playground.sitelib.components.layouts.PageLayoutData
 
 val PopupTargetStyle = CssStyle.base {
@@ -337,6 +340,38 @@ fun PopupsPage() {
                         "Following the target",
                         openCloseStrategy = openCloseStrategy,
                     )
+                }
+            }
+        }
+
+        PopupCase(
+            "Custom placement strategy",
+            "Hover over the button. Its popover uses a custom placement strategy that puts it at the button's " +
+                "bottom right corner. Click the button to change its width. The popover should stay at the corner."
+        ) {
+            val placementStrategy = remember {
+                object : PopupPlacementStrategy() {
+                    private var placementElement: HTMLElement? = null
+
+                    override fun init(placementElement: HTMLElement, popupElement: HTMLElement) {
+                        this.placementElement = placementElement
+                    }
+
+                    override fun calculate(): PositionAndPlacement {
+                        val bounds = placementElement!!.getBoundingClientRect()
+                        return PositionAndPlacement(Position(top = bounds.bottom.px, left = bounds.right.px))
+                    }
+
+                    override fun reset() {
+                        placementElement = null
+                    }
+                }
+            }
+            var isWide by remember { mutableStateOf(false) }
+            Row {
+                Button({ isWide = !isWide }) { Text(if (isWide) "A much wider button" else "Button") }
+                AdvancedPopover(ElementTarget.PreviousSibling, placementStrategy = placementStrategy) {
+                    Box(PopoverContentStyle.toModifier()) { SpanText("Corner") }
                 }
             }
         }
