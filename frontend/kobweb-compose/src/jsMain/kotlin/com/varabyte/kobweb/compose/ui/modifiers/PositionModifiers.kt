@@ -58,6 +58,55 @@ fun Modifier.right(right: Right) = styleModifier {
     right(right)
 }
 
+class InsetScope internal constructor(private val styleScope: StyleScope) {
+    fun left(value: CSSLengthOrPercentageNumericValue) = styleScope.left(Left.of(value))
+    fun right(value: CSSLengthOrPercentageNumericValue) = styleScope.right(Right.of(value))
+    fun top(value: CSSLengthOrPercentageNumericValue) = styleScope.top(Top.of(value))
+    fun bottom(value: CSSLengthOrPercentageNumericValue) = styleScope.bottom(Bottom.of(value))
+}
+
+fun InsetScope.topBottom(value: CSSLengthOrPercentageNumericValue) {
+    top(value)
+    bottom(value)
+}
+
+fun InsetScope.leftRight(value: CSSLengthOrPercentageNumericValue) {
+    left(value)
+    right(value)
+}
+
+fun Modifier.inset(all: CSSLengthOrPercentageNumericValue): Modifier = styleModifier {
+    inset(all)
+}
+
+fun Modifier.inset(scope: InsetScope.() -> Unit): Modifier = styleModifier {
+    InsetScope(this).scope()
+}
+
+fun Modifier.inset(
+    topBottom: CSSLengthOrPercentageNumericValue = 0.px,
+    leftRight: CSSLengthOrPercentageNumericValue = 0.px,
+): Modifier = styleModifier {
+    inset(topBottom, leftRight)
+}
+
+fun Modifier.inset(
+    top: CSSLengthOrPercentageNumericValue = 0.px,
+    leftRight: CSSLengthOrPercentageNumericValue = 0.px,
+    bottom: CSSLengthOrPercentageNumericValue = 0.px,
+): Modifier = styleModifier {
+    inset(top, leftRight, bottom)
+}
+
+fun Modifier.inset(
+    top: CSSLengthOrPercentageNumericValue = 0.px,
+    right: CSSLengthOrPercentageNumericValue = 0.px,
+    bottom: CSSLengthOrPercentageNumericValue = 0.px,
+    left: CSSLengthOrPercentageNumericValue = 0.px,
+): Modifier = styleModifier {
+    inset(top, right, bottom, left)
+}
+
 fun Modifier.float(float: CSSFloat) = styleModifier {
     float(float)
 }

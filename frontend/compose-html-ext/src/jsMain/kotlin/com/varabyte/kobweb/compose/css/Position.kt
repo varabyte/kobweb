@@ -43,6 +43,38 @@ fun StyleScope.right(right: Right) {
 
 // endregion
 
+// region inset See: https://developer.mozilla.org/en-US/docs/Web/CSS/inset
+
+fun StyleScope.inset(all: CSSLengthOrPercentageNumericValue) {
+    property("inset", all)
+}
+
+fun StyleScope.inset(
+    topBottom: CSSLengthOrPercentageNumericValue = 0.px,
+    leftRight: CSSLengthOrPercentageNumericValue = 0.px,
+) {
+    property("inset", "$topBottom $leftRight")
+}
+
+fun StyleScope.inset(
+    top: CSSLengthOrPercentageNumericValue = 0.px,
+    leftRight: CSSLengthOrPercentageNumericValue = 0.px,
+    bottom: CSSLengthOrPercentageNumericValue = 0.px,
+) {
+    property("inset", "$top $leftRight $bottom")
+}
+
+fun StyleScope.inset(
+    top: CSSLengthOrPercentageNumericValue = 0.px,
+    right: CSSLengthOrPercentageNumericValue = 0.px,
+    bottom: CSSLengthOrPercentageNumericValue = 0.px,
+    left: CSSLengthOrPercentageNumericValue = 0.px,
+) {
+    property("inset", "$top $right $bottom $left")
+}
+
+// endregion
+
 // See: https://developer.mozilla.org/en-US/docs/Web/CSS/float
 /**
  * A list of enumerated CSS float values.

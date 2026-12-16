@@ -1561,6 +1561,15 @@ class CssStylePropertyTests {
     }
 
     @Test
+    fun verifyInset() {
+        assertThat(styleToText { inset(10.px) }).isEqualTo("inset: 10px")
+        assertThat(styleToText { inset(10.px, 20.percent) }).isEqualTo("inset: 10px 20%")
+        assertThat(styleToText { inset(10.px, 20.px, 30.px) }).isEqualTo("inset: 10px 20px 30px")
+        assertThat(styleToText { inset(10.px, 20.px, 30.px, 40.px) }).isEqualTo("inset: 10px 20px 30px 40px")
+        assertThat(styleToText { inset((-10).px, autoLength) }).isEqualTo("inset: -10px auto")
+    }
+
+    @Test
     fun verifyIsolation() {
         assertThat(styleToText { isolation(Isolation.Auto) }).isEqualTo("isolation: auto")
         assertThat(styleToText { isolation(Isolation.Isolate) }).isEqualTo("isolation: isolate")

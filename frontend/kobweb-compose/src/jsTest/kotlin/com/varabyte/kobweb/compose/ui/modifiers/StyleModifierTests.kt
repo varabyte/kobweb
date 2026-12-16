@@ -533,6 +533,38 @@ class StyleModifierTests {
     }
 
     @Test
+    fun verifyPosition() {
+        assertThat(modifierToText {
+            Modifier.inset(10.px)
+        }).isEqualTo("inset: 10px")
+
+        assertThat(modifierToText {
+            Modifier.inset {
+                top(10.px)
+                right(20.px)
+                bottom(30.px)
+                left(40.px)
+            }
+        }).isEqualTo("top: 10px; right: 20px; bottom: 30px; left: 40px")
+
+        assertThat(modifierToText {
+            Modifier.inset(10.px, 20.px)
+        }).isEqualTo("inset: 10px 20px")
+
+        assertThat(modifierToText {
+            Modifier.inset(10.px, 20.px, 30.px)
+        }).isEqualTo("inset: 10px 20px 30px")
+
+        assertThat(modifierToText {
+            Modifier.inset(10.px, 20.px, 30.px, 40.px)
+        }).isEqualTo("inset: 10px 20px 30px 40px")
+
+        assertThat(modifierToText {
+            Modifier.inset(0.px, autoLength)
+        }).isEqualTo("inset: 0px auto")
+    }
+
+    @Test
     fun verifyReset() {
         assertThat(modifierToText {
             Modifier.all(All.Revert)
