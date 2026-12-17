@@ -48,6 +48,10 @@ val includedProjects = setOf(
     projects.tools.gradlePlugins.library,
     projects.tools.gradlePlugins.application,
     projects.tools.gradlePlugins.worker,
+    projects.tools.gradlePlugins.extensions.bundlers.esbuild,
+    projects.tools.gradlePlugins.extensions.bundlers.node,
+    projects.tools.gradlePlugins.extensions.bundlers.rolldown,
+    projects.tools.gradlePlugins.extensions.bundlers.rollup,
     projects.tools.gradlePlugins.extensions.markdown,
 )
 
@@ -55,9 +59,11 @@ val excludedProjects = setOf(
     projects.backend.server,
     projects.common.clientServerInternal,
     projects.frontend.test.composeTestUtils,
+    projects.integrationTests,
     projects.tools.ksp.siteProcessors,
     projects.tools.ksp.workerProcessor,
     projects.tools.ksp.kspExt,
+    projects.tools.ksp.kspTestUtils,
     projects.tools.aggregateDocs,
     projects.tools.icons.codegen,
     projects.tools.icons.metadata,
