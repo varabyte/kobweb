@@ -4,6 +4,68 @@ Things to check before and after every release.
 
 ## Before the release
 
+### Confirm versions
+
+* See if any versions should be bumped up in `libs.versions.toml`
+* Check `README.md` badges
+* Check `COMPATIBILITY.md` table
+
+Usually by the time we release we've already bumped these versions up in previous commits, but now is a great time to
+triple check.
+
+### Prepare the templates
+
+This step glosses over the fact you should already have updated all `dev` templates to use `<X.Y.Z>-SNAPSHOT` (already
+committed and pushed) and have tested that they work.
+
+Before publishing, the templates directory should be set to the `main` branch, with contents identical to `dev` except
+versions changed to remove their `SNAPSHOT` suffix. The current changes should be committed locally but
+_not pushed yet_. (They will get pushed later, after the release artifacts are published.)
+
+### Create a release branch
+
+* Create a release branch, snapshotted from `dev`.
+* The branch should be named like `<X.Y.Z>`.
+* When published, we will create an associated tag prepended with a `v`, i.e. `v<X.Y.Z>`.
+* In the release branch (not `dev`!), open `libs.versions.toml` and remove the `SNAPSHOT` suffix from the version.
+* Add the `libs.versions.toml` change and the templates. The commit message should be "Update Kobweb to <X.Y.Z>"
+* Push the release branch to GitHub.
+
+### Prepare the release notes
+
+https://github.com/varabyte/kobweb/releases/new
+
+Use previous releases as a template for what the shape of it should look like. But in general:
+
+* a quick intro
+* a `libs.versions.toml` snippet of which versions to include
+* an important note pointing to the README section about updating a project
+* an optional cautionary note, before diving into sections.
+* Common sections
+  * Frontend: General client behavior, not covered by more specific section cases
+  * Silk: Widget additions
+  * Markdown: Updates related to Markdown support
+  * Workers: Updates related to the Workers feature
+  * Backend: Server features
+  * KSP: Changes to our KSP processors
+  * Gradle: High level changes related to the various Gradle plugins (e.g. changes that affect all plugins)
+* Thanks! (For external contributions)
+* Divider
+* A link to the diff between this release and the last.
+
+In general, we try to include bullet points that users would actually care about. If a fix is super niche, or the work,
+even if very hard, should be invisible to the user, we just don't mention it.
+
+Any links into code or the README should use the tag that the release will get published under. This means it won't
+exist while you are drafting the release notes but will work right after.
+
+We recommend starting these first, so you can continue to work on them while going through the following steps in this
+document.
+
+> [!IMPORTANT]
+> When these are done, do not submit them yet. Just save the draft. They will be published after the artifacts are
+> available on Maven Central.
+
 ### Run integration tests
 
 Run `./gradlew :integration-tests:integrationTest` to verify that all integration tests pass and don't surface any
@@ -69,6 +131,38 @@ don't record when something was deprecated, so use `git blame` on the annotation
 ## After the release
 
 These are steps to follow after all Kobweb artifacts are available on Maven Central and the release has been published.
+
+### Push the templates
+
+Under the `templates` dir, push any `main` commits.
+
+### Update branches
+
+* `main`
+  * `git checkout main`
+  * `git reset --hard v<X.Y.Z-1>` (i.e. reset main to the previous release tag)
+    * In most cases this is a no-op, but occasionally we have misc README patch fixes made to `main` after a release.
+  * `git push --force` (if changed)
+    * Resetting the state like this will let us submit the new release without using `force`, so that any `Fix`
+      commits should be picked up by GitHub.
+  * `git reset --hard v<X.Y.Z>`
+  * `git push`
+* `dev`
+  * `git reset --hard v<X.Y.Z>`
+  * Update the `kobweb-framework` version in `libs.versions.toml` to `<X.Y.Z+1>-SNAPSHOT`
+  * Commit as `Begin working on <X.Y.Z+1>` and push.
+
+### Publish the release notes
+
+Now is the time to publish the release notes.
+
+Make sure to check the "Create a discussion for this release" targeting the "Announcements" forum.
+
+### Announce it on social media
+
+* Discord Varabyte channel
+* Kobweb channel on Kotlin Slack
+* (Optional) Add notes to the automatic Bluesky post
 
 ### Update the verified release version
 
