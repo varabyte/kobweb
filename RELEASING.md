@@ -13,6 +13,41 @@ Things to check before and after every release.
 Usually by the time we release we've already bumped these versions up in previous commits, but now is a great time to
 triple check.
 
+### Verify Dokka
+
+In the project root, run `./gradlew :tools:aggregate-docs:dokkaGenerate`
+You may get an actionable error about missing projects, which looks like:
+
+```
+Execution failed for task ':tools:aggregate-docs:validateDokkaConfiguredProjects' (registered in build file 'tools/aggregate-docs/build.gradle.kts').
+> The following project(s) are missing an explicit Dokka entry in `tools/aggregate-docs`:
+   - projects.x
+   - projects.y
+   - projects.z
+
+  Please make an explicit choice:
+   - Add to `includedProjects` if public documentation should be generated.
+   - Add to `excludedProjects` if this module is internal/private.
+```
+
+If so, fix it! For example, in `/tools/aggregate-docs/build.gradle.kts`, add the projects listed above _alphabetically_
+into the relevant lists:
+```kotlin
+val includedProjects = setOf(
+    /*...*/,
+    projects.x,
+    projects.z,
+)
+
+val excludedProjects = setOf(
+    /*...*/,
+    projects.y
+)
+```
+
+By ensuring this step passes now, you can avoid get surprised by a failing documentation workflow on the CI after you
+publish the latest version.
+
 ### Prepare the templates
 
 This step glosses over the fact you should already have updated all `dev` templates to use `<X.Y.Z>-SNAPSHOT` (already
