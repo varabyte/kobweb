@@ -1,9 +1,9 @@
 [![kobweb: 0.26.0](https://img.shields.io/badge/kobweb-0.26.0-blue)](COMPATIBILITY.md)
 [![kobweb-cli: 0.9.23](https://img.shields.io/badge/kobweb_cli-0.9.23-blue)](https://github.com/varabyte/kobweb-cli)
 <br>
-[![kotlin: 2.4.10](https://img.shields.io/badge/kotlin-2.4.10-blue?logo=kotlin)](COMPATIBILITY.md)
-[![compose-html: 1.11.1](https://img.shields.io/badge/compose_html-1.11.1-blue?logo=jetpackcompose)](COMPATIBILITY.md)
-[![compose-runtime: 1.12.0](https://img.shields.io/badge/compose_runtime-1.12.0-blue?logo=jetpackcompose)](COMPATIBILITY.md)
+[![kotlin: 2.5.0](https://img.shields.io/badge/kotlin-2.5.0-blue?logo=kotlin)](COMPATIBILITY.md)
+[![compose-runtime: 1.13.1](https://img.shields.io/badge/compose_runtime-1.13.1-blue?logo=jetpackcompose)](COMPATIBILITY.md)
+[![compose-html: 1.13.0](https://img.shields.io/badge/compose_html-1.13.0-blue?logo=jetpackcompose)](COMPATIBILITY.md)
 <br>
 [![ktor: 3.5.0](https://img.shields.io/badge/ktor-3.5.0-blue?logo=ktor)](https://ktor.io/)
 <br>
