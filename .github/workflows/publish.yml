@@ -32,6 +32,23 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Maven Central releases are permanent, so guard against publishing one by accident.
+      - name: Check version matches release mode
+        env:
+          # We only ever send release artifacts to the Gradle portal, so check its value as a stand-in for if this is
+          # supposed to be a release artifact or not.
+          IS_RELEASE: ${{ inputs.repo-gradle-portal }}
+        run: |
+          version=$(sed -n 's/^kobweb-framework = "\(.*\)"/\1/p' gradle/libs.versions.toml)
+          if [[ -z "$version" ]]; then
+            echo "::error::Could not read the kobweb-framework version from gradle/libs.versions.toml. Did you change the name?"; exit 1
+          elif [[ "$version" == *-SNAPSHOT ]] && [[ "$IS_RELEASE" == "true" ]]; then
+            echo "::error::We are expecting a release version but got $version"; exit 1
+          elif [[ "$version" != *-SNAPSHOT ]] && [[ "$IS_RELEASE" != "true" ]]; then
+            echo "::error::We are expecting a snapshot version but got $version"; exit 1
+          fi
+          echo "Publishing $version"
+
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
