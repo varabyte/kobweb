@@ -3,6 +3,10 @@ name: Publish Kobweb artifacts
 on:
   workflow_dispatch:
     inputs:
+      release:
+        type: boolean
+        description: "Release (otherwise, snapshot)"
+        default: false
       repo-gcloud:
         type: boolean
         description: "Repository: GCloud"
@@ -35,13 +39,14 @@ jobs:
       # Maven Central releases are permanent, so guard against publishing one by accident.
       - name: Check version matches release mode
         env:
-          # We only ever send release artifacts to the Gradle portal, so check its value as a stand-in for if this is
-          # supposed to be a release artifact or not.
-          IS_RELEASE: ${{ inputs.repo-gradle-portal }}
+          IS_RELEASE: ${{ inputs.release }}
+          TO_GRADLE_PORTAL: ${{ inputs.repo-gradle-portal }}
         run: |
           version=$(sed -n 's/^kobweb-framework = "\(.*\)"/\1/p' gradle/libs.versions.toml)
           if [[ -z "$version" ]]; then
             echo "::error::Could not read the kobweb-framework version from gradle/libs.versions.toml. Did you change the name?"; exit 1
+          elif [[ "$TO_GRADLE_PORTAL" == "true" ]] && [[ "$IS_RELEASE" != "true" ]]; then
+            echo "::error::The Gradle Plugin Portal only accepts releases. Check \"Release\" or uncheck the portal."; exit 1
           elif [[ "$version" == *-SNAPSHOT ]] && [[ "$IS_RELEASE" == "true" ]]; then
             echo "::error::We are expecting a release version but got $version"; exit 1
           elif [[ "$version" != *-SNAPSHOT ]] && [[ "$IS_RELEASE" != "true" ]]; then

@@ -128,6 +128,13 @@ that fix before bumping the verified version.
 Before 1.0, deprecated code is removed once it's been deprecated for (at least) six months. (Our `@Deprecated` tags
 don't record when something was deprecated, so use `git blame` on the annotation to find out.)
 
+## Do the release!
+
+1. Run the [Publish Action Workflow](https://github.com/varabyte/kobweb/actions/workflows/publish.yml) against the new
+   release branch with "Release" checked and "Gradle Plugin Portal" unchecked.
+2. Wait for the artifacts to show up on Maven Central (this usually takes 30+ minutes).
+3. Run the workflow again with only "Release" and "Gradle Plugin Portal" checked.
+
 ## After the release
 
 These are steps to follow after all Kobweb artifacts are available on Maven Central and the release has been published.
