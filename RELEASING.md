@@ -19,6 +19,19 @@ each one:
 2. Run `./gradlew :frontend:silk-icons-<set>:fetchIcons`, then `generateIcons`, and check the diff for removed or
    renamed icons, which break users.
 
+#### Kobweb IntelliJ plugin icon previews
+
+The [Kobweb IntelliJ plugin](https://github.com/varabyte/kobweb-intellij-plugin) has a tool that generates its gutter
+icon previews. If any icon set changed, regenerate them, because the tool downloads the newest upstream releases rather
+than the versions pinned above.
+
+1. In the plugin repo, run `./gradlew :tools:icon-previews-generator:generate`.
+2. Skim the contact sheets in `build/icon-previews/sheets` to check that the previews look right.
+3. Copy `build/icon-previews/data` into `kobweb-intellij-plugin/icon-previews/v*/` in the
+   [`varabyte/data`](https://github.com/varabyte/data) repo, using the latest version folder available (e.g. `v1`).
+
+In this way, plugin users will get access to the new previews without a plugin release.
+
 ### Remove old deprecated code
 
 Before 1.0, deprecated code is removed once it's been deprecated for (at least) six months. (Our `@Deprecated` tags
