@@ -11,7 +11,7 @@ version = libs.versions.kobweb.framework.get()
 
 silkIcons {
     iconSet.set("lucide")
-    version.set("1.69.0")
+    version.set("1.93.0")
     iconsFile.set("lucide-icons.json")
 }
 

@@ -11,7 +11,7 @@ version = libs.versions.kobweb.framework.get()
 
 silkIcons {
     iconSet.set("fa")
-    version.set("6.5.2")
+    version.set("7.3.1")
     iconsFile.set("fa-icon-list.txt")
 }
 

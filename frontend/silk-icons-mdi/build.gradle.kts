@@ -12,7 +12,7 @@ version = libs.versions.kobweb.framework.get()
 silkIcons {
     iconSet.set("mdi")
     // A commit in https://github.com/google/material-design-icons, which has no release tags
-    version.set("49d4db35df873165d6bd6ba09b063c7dafbac2f4")
+    version.set("10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7")
     iconsFile.set("md-icon-list.txt")
 }
 
