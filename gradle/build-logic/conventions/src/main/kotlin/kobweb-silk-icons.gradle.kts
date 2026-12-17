@@ -37,7 +37,7 @@ dependencies {
     iconsCodegen(project(":tools:icons:codegen"))
 }
 
-tasks.register<JavaExec>("fetchIcons") {
+val fetchIconsTask = tasks.register<JavaExec>("fetchIcons") {
     group = "Icon"
     description = "Download upstream icon data into the icons file that generateIcons reads."
 
@@ -50,6 +50,8 @@ tasks.register<JavaExec>("fetchIcons") {
             "--icons", silkIcons.iconsFile.get(),
         )
     }))
+
+    outputs.file(silkIcons.iconsFile)
 }
 
 val generateIconsTask = tasks.register<JavaExec>("generateIcons") {
@@ -72,6 +74,8 @@ val generateIconsTask = tasks.register<JavaExec>("generateIcons") {
     inputs.file(silkIcons.iconsFile).withPathSensitivity(PathSensitivity.NONE)
     outputs.dir(generatedSrcDir)
     outputs.cacheIf { true }
+    // Not dependsOn, because that would hit the network on every build. This only orders the two tasks when both run.
+    mustRunAfter(fetchIconsTask)
 }
 
 val generateIconSetMetadataTask = tasks.register<JavaExec>("generateIconSetMetadata") {
