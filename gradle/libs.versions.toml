@@ -1,5 +1,5 @@
 [versions]
-kobweb-framework = "0.26.0"
+kobweb-framework = "0.26.1-SNAPSHOT"
 #------------------------
 commonmark = "0.29.0"
 compose-runtime = "1.13.1"
