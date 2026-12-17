@@ -32,6 +32,14 @@ than the versions pinned above.
 
 In this way, plugin users will get access to the new previews without a plugin release.
 
+### Update the IntelliJ plugin's import migrations
+
+If any top-level declarations moved to a new package since the last release, add them to
+[`migrations.txt`](https://github.com/varabyte/data/blob/main/kobweb-intellij-plugin/import-migrations/v1/migrations.txt)
+in the `varabyte/data` repo. The plugin uses this list to offer a quick fix that rewrites the user's old imports.
+
+To find moves, look for deprecations added since the last release whose messages tell users to change an import.
+
 ### Remove old deprecated code
 
 Before 1.0, deprecated code is removed once it's been deprecated for (at least) six months. (Our `@Deprecated` tags
