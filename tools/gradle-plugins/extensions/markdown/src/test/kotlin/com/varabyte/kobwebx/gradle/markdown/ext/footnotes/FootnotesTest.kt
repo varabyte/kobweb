@@ -2,27 +2,16 @@
 
 package com.varabyte.kobwebx.gradle.markdown.ext.footnotes
 
-import com.varabyte.kobweb.gradle.core.util.Reporter
-import com.varabyte.kobwebx.gradle.markdown.MarkdownRenderFixture
-import com.varabyte.kobwebx.gradle.markdown.assertContainsKotlin
+import com.varabyte.kobwebx.gradle.markdown.testutil.MarkdownRenderFixture
+import com.varabyte.kobwebx.gradle.markdown.testutil.RecordingReporter
+import com.varabyte.kobwebx.gradle.markdown.testutil.RecordingReporter.Allow
+import com.varabyte.kobwebx.gradle.markdown.testutil.assertContainsKotlin
 import com.varabyte.truthish.assertThat
 import com.varabyte.truthish.assertions.containsExactly
 import org.junit.Rule
 import org.junit.Test
-import kotlin.test.fail
 
 class FootnotesTest {
-    /** Collects warnings for a test to check, and fails the test on any error. */
-    private class CollectWarningsReporter : Reporter {
-        val warnings: List<String>
-            field = mutableListOf<String>()
-
-        override fun error(message: String) = fail(message)
-        override fun warn(message: String) {
-            warnings.add(message)
-        }
-    }
-
     @get:Rule
     val fixture = MarkdownRenderFixture()
 
@@ -494,7 +483,7 @@ class FootnotesTest {
     @Test
     fun `leaves out definitions nobody references`() {
         // Also warns as a side effect
-        val reporter = CollectWarningsReporter()
+        val reporter = RecordingReporter(Allow.WARNINGS_ONLY)
         val output = fixture.renderMarkdown(
             """
             Plain text.
@@ -523,7 +512,7 @@ class FootnotesTest {
 
     @Test
     fun `warns about definitions only referenced by other unreferenced definitions`() {
-        val reporter = CollectWarningsReporter()
+        val reporter = RecordingReporter(Allow.WARNINGS_ONLY)
         val output = fixture.renderMarkdown(
             """
             Plain text.
@@ -555,7 +544,7 @@ class FootnotesTest {
     @Test
     fun `leaves out duplicate definitions`() {
         // Also warns as a side effect
-        val reporter = CollectWarningsReporter()
+        val reporter = RecordingReporter(Allow.WARNINGS_ONLY)
         val output = fixture.renderMarkdown(
             """
             Text[^note].

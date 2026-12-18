@@ -2,8 +2,8 @@
 
 package com.varabyte.kobwebx.gradle.markdown.ext.kobwebcall
 
-import com.varabyte.kobwebx.gradle.markdown.MarkdownRenderFixture
-import com.varabyte.kobwebx.gradle.markdown.assertContainsKotlin
+import com.varabyte.kobwebx.gradle.markdown.testutil.MarkdownRenderFixture
+import com.varabyte.kobwebx.gradle.markdown.testutil.assertContainsKotlin
 import com.varabyte.truthish.*
 import com.varabyte.truthish.assertions.*
 import org.junit.Rule

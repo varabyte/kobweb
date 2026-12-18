@@ -2,7 +2,11 @@
 
 package com.varabyte.kobwebx.gradle.markdown
 
-import com.varabyte.kobweb.gradle.core.util.Reporter
+import com.varabyte.kobwebx.gradle.markdown.testutil.MarkdownRenderFixture
+import com.varabyte.kobwebx.gradle.markdown.testutil.RecordingReporter
+import com.varabyte.kobwebx.gradle.markdown.testutil.RecordingReporter.Allow
+import com.varabyte.kobwebx.gradle.markdown.testutil.TRIPLE_QUOTE
+import com.varabyte.kobwebx.gradle.markdown.testutil.assertContainsKotlin
 import com.varabyte.truthish.*
 import com.varabyte.truthish.assertions.*
 import org.junit.Rule
@@ -429,7 +433,8 @@ class KotlinRendererTest {
 
     @Test
     fun `handler reports name the file and line`() {
-        val warnings = mutableListOf<String>()
+        // Not named `reporter`, which would shadow the handler's own reporter below
+        val recordingReporter = RecordingReporter(Allow.WARNINGS_ONLY)
         val _ = fixture.renderMarkdown(
             """
             ---
@@ -451,21 +456,16 @@ class KotlinRendererTest {
                     "org.jetbrains.compose.web.dom.Em"
                 }
             },
-            reporter = object : Reporter {
-                override fun error(message: String) = throw AssertionError(message)
-                override fun warn(message: String) {
-                    warnings.add(message)
-                }
-            },
+            reporter = recordingReporter,
         )
 
-        assertThat(warnings).containsExactly("blog/Post.md:8:6 Found emphasis")
+        assertThat(recordingReporter.warnings).containsExactly("blog/Post.md:8:6 Found emphasis")
     }
 
     // Note: `root` is legacy code. Users are supposed to use `layout` concepts now.
     @Test
     fun `warns when front matter root is ignored because of default layout`() {
-        val warnings = mutableListOf<String>()
+        val reporter = RecordingReporter(Allow.WARNINGS_ONLY)
         val output = fixture.renderMarkdown(
             """
             ---
@@ -478,15 +478,10 @@ class KotlinRendererTest {
             route = "/blog/post",
             funName = "PostPage",
             defaultLayout = ".components.layouts.PageLayout",
-            reporter = object : Reporter {
-                override fun error(message: String) = throw AssertionError(message)
-                override fun warn(message: String) {
-                    warnings.add(message)
-                }
-            },
+            reporter = reporter,
         )
 
-        assertThat(warnings).containsExactly(
+        assertThat(reporter.warnings).containsExactly(
             "blog/Post.md Front matter sets `root`, but it is ignored because the build script sets `markdown.defaultLayout`. Consider deleting the unused `root` value."
         )
         output.assertContainsKotlin(
@@ -506,7 +501,7 @@ class KotlinRendererTest {
     // Note: `root` is legacy code. Users are supposed to use `layout` concepts now.
     @Test
     fun `warns when front matter root is ignored because of front matter layout`() {
-        val warnings = mutableListOf<String>()
+        val reporter = RecordingReporter(Allow.WARNINGS_ONLY)
         val output = fixture.renderMarkdown(
             """
             ---
@@ -519,15 +514,10 @@ class KotlinRendererTest {
             filePath = "blog/Post.md",
             route = "/blog/post",
             funName = "PostPage",
-            reporter = object : Reporter {
-                override fun error(message: String) = throw AssertionError(message)
-                override fun warn(message: String) {
-                    warnings.add(message)
-                }
-            },
+            reporter = reporter,
         )
 
-        assertThat(warnings).containsExactly(
+        assertThat(reporter.warnings).containsExactly(
             "blog/Post.md Front matter sets `root`, but it is ignored because the front matter also sets `layout`. Consider deleting the unused `root` value."
         )
         output.assertContainsKotlin(

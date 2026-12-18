@@ -2,9 +2,10 @@
 
 package com.varabyte.kobwebx.gradle.markdown.handlers
 
-import com.varabyte.kobweb.gradle.core.util.Reporter
-import com.varabyte.kobwebx.gradle.markdown.MarkdownRenderFixture
-import com.varabyte.kobwebx.gradle.markdown.assertContainsKotlin
+import com.varabyte.kobwebx.gradle.markdown.testutil.MarkdownRenderFixture
+import com.varabyte.kobwebx.gradle.markdown.testutil.RecordingReporter
+import com.varabyte.kobwebx.gradle.markdown.testutil.RecordingReporter.Allow
+import com.varabyte.kobwebx.gradle.markdown.testutil.assertContainsKotlin
 import com.varabyte.truthish.*
 import com.varabyte.truthish.assertions.*
 import org.junit.Rule
@@ -193,7 +194,7 @@ class SilkCalloutTest {
 
     @Test
     fun `warns about unknown callout type and falls back to blockquote`() {
-        val warnings = mutableListOf<String>()
+        val reporter = RecordingReporter(Allow.WARNINGS_ONLY)
         val output = fixture.renderMarkdown(
             """
             > [!BOGUS]
@@ -203,15 +204,10 @@ class SilkCalloutTest {
             route = null,
             funName = "Hello",
             configureHandlers = { useSilk.set(true) },
-            reporter = object : Reporter {
-                override fun error(message: String) = throw AssertionError(message)
-                override fun warn(message: String) {
-                    warnings.add(message)
-                }
-            },
+            reporter = reporter,
         )
 
-        assertThat(warnings).containsExactly("Hello.md:1:1 Unknown Markdown callout type 'BOGUS'")
+        assertThat(reporter.warnings).containsExactly("Hello.md:1:1 Unknown Markdown callout type 'BOGUS'")
         output.assertContainsKotlin(
             """
             fun Hello() {

@@ -1,6 +1,8 @@
-package com.varabyte.kobwebx.gradle.markdown
+package com.varabyte.kobwebx.gradle.markdown.testutil
 
 import com.varabyte.kobweb.gradle.core.util.Reporter
+import com.varabyte.kobwebx.gradle.markdown.KotlinRenderer
+import com.varabyte.kobwebx.gradle.markdown.MarkdownFeatures
 import com.varabyte.kobwebx.gradle.markdown.handlers.MarkdownHandlers
 import com.varabyte.kobwebx.gradle.markdown.report.MarkdownLocation
 import com.varabyte.kobwebx.gradle.markdown.report.MarkdownReporter
