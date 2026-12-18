@@ -7,10 +7,10 @@ in sync to avoid unexpected issues.
 
 | Kobweb      | Compose                                                      | Kotlin |
 |-------------|--------------------------------------------------------------|--------|
-| 0.26.0      | [1.13.0 (HTML),<br/>1.13.1 (Runtime)](#compose-dependencies) | 2.5.0  |
-| 0.25.1      | [1.11.1 (HTML),<br/>1.12.0 (Runtime)](#compose-dependencies) | 2.4.10 |
-| 0.25.0      | [1.11.1 (HTML),<br/>1.11.2 (Runtime)](#compose-dependencies) | 2.4.0  |
-| 0.24.0+     | [1.10.0 (HTML),<br/>1.10.2 (Runtime)](#compose-dependencies) | 2.3.10 |
+| 0.26.0      | [1.13.1 (Runtime),<br/>1.13.0 (HTML)](#compose-dependencies) | 2.5.0  |
+| 0.25.1      | [1.12.0 (Runtime),<br/>1.11.1 (HTML)](#compose-dependencies) | 2.4.10 |
+| 0.25.0      | [1.11.2 (Runtime),<br/>1.11.1 (HTML)](#compose-dependencies) | 2.4.0  |
+| 0.24.0+     | [1.10.2 (Runtime),<br/>1.10.0 (HTML)](#compose-dependencies) | 2.3.10 |
 | 0.23.3+     | 1.8.0                                                        | 2.2.20 |
 | 0.23.1+     | 1.8.0                                                        | 2.2.10 |
 | 0.23.0      | 1.8.0                                                        | 2.2.0  |
@@ -52,10 +52,10 @@ on both [AndroidX Compose Runtime](https://mvnrepository.com/artifact/androidx.c
 and [JetBrains Compose HTML](https://mvnrepository.com/artifact/org.jetbrains.compose.html/html-core).
 
 ```toml
-compose-html = "..."
 compose-runtime = "..."
+compose-html = "..."
 
 [libraries]
-compose-html-core = { module = "org.jetbrains.compose.html:html-core", version.ref = "compose-html" }
 compose-runtime = { module = "androidx.compose.runtime:runtime", version.ref = "compose-runtime" }
+compose-html = { module = "org.jetbrains.compose.html:html-core", version.ref = "compose-html" }
 ```
