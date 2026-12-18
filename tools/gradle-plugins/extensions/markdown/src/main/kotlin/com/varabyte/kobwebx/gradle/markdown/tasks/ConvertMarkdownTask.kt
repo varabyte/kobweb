@@ -131,13 +131,12 @@ abstract class ConvertMarkdownTask @Inject constructor(markdownBlock: MarkdownBl
                 } catch (_: IllegalArgumentException) {
                     null
                 } ?: return@visitFiles
-                val metadata = nodeCache.metadata.getValue(node)
+                val documentMetadata = nodeCache.metadata.getValue(node)
 
                 val sourcePath = relativePath.toPath()
 
                 val outputFileName = sourcePath.nameWithoutExtension.replaceFirstChar { it.uppercase() }
-                val outputRootPathStr =
-                    nodeCache.metadata.getValue(node).outputRootPath.invariantSeparatorsPathString
+                val outputRootPathStr = documentMetadata.outputRootPath.invariantSeparatorsPathString
 
                 File(
                     getGenDir().get().asFile.resolve(outputRootPathStr),
@@ -153,7 +152,7 @@ abstract class ConvertMarkdownTask @Inject constructor(markdownBlock: MarkdownBl
                         markdownImports.get(),
                         markdownHandlers,
                         funName = sourcePath.capitalizedNameWithoutExtension +
-                            "Page".takeIf { metadata.routeWithSlug != null }.orEmpty(),
+                            "Page".takeIf { documentMetadata.routeWithSlug != null }.orEmpty(),
                         dependsOnMarkdownArtifact.get(),
                         reporter,
                     )

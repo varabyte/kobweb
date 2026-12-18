@@ -29,11 +29,11 @@ import org.commonmark.node.Text
  * tree.
  *
  * @param definitions Every footnote definition in the document, e.g. as collected by [FootnoteDefinitionVisitor].
- * @param metadataEntry The metadata of the document, used to locate warnings.
+ * @param documentMetadata The metadata of the document, used to locate warnings.
  */
 internal class FootnoteReferenceResolverVisitor(
     private val definitions: List<FootnoteDefinition>,
-    private val metadataEntry: NodeCache.Metadata.Entry,
+    private val documentMetadata: NodeCache.Metadata.Entry,
     private val reporter: MarkdownReporter,
 ) : AbstractVisitor() {
     // Same lookup rules (case-insensitive, first definition wins) that commonmark used to create the references
@@ -107,7 +107,7 @@ internal class FootnoteReferenceResolverVisitor(
                     "Footnote `[^${definition.label}]` is left out because no text on the page references it."
                 else -> return@forEach
             }
-            reporter.warn(metadataEntry.locationOf(definition), message)
+            reporter.warn(documentMetadata.locationOf(definition), message)
         }
 
         if (referenced.isEmpty()) return

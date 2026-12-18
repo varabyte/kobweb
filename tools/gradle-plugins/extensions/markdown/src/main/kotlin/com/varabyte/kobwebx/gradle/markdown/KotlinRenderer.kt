@@ -98,13 +98,13 @@ class KotlinRenderer internal constructor(
         // Each render produces a whole page, which only makes sense for the full parsed file
         require(node is Document) { "Expected a parsed Markdown document, got: ${node::class.simpleName}" }
 
-        val metadataEntry = nodeCache.metadata.getValue(node)
+        val documentMetadata = nodeCache.metadata.getValue(node)
 
         node.accept(SoftLineBreakConversionVisitor())
         node.accept(TextMergingVisitor())
         val footnoteDefinitionVisitor = FootnoteDefinitionVisitor()
         node.accept(footnoteDefinitionVisitor)
-        node.accept(FootnoteReferenceResolverVisitor(footnoteDefinitionVisitor.definitions, metadataEntry, reporter))
+        node.accept(FootnoteReferenceResolverVisitor(footnoteDefinitionVisitor.definitions, documentMetadata, reporter))
 
         val frontMatterData = with(FrontMatterVisitor()) {
             node.accept(this)
@@ -113,7 +113,7 @@ class KotlinRenderer internal constructor(
 
         output.append(
             buildString {
-                appendLine("package ${metadataEntry.`package`}")
+                appendLine("package ${documentMetadata.`package`}")
                 appendLine()
                 appendLine("import androidx.compose.runtime.*")
                 appendLine("import com.varabyte.kobweb.core.Page")
@@ -132,7 +132,7 @@ class KotlinRenderer internal constructor(
 
                 appendLine()
 
-                if (metadataEntry.routeWithSlug != null && dependsOnMarkdownArtifact) {
+                if (documentMetadata.routeWithSlug != null && dependsOnMarkdownArtifact) {
                     appendLine("@InitRoute")
                     appendLine("fun init${frontMatterData?.funName ?: funName}(ctx: InitRouteContext) {")
                     ++indentCount
@@ -173,7 +173,7 @@ class KotlinRenderer internal constructor(
 
                     val mdCtx = buildString {
                         append("MarkdownContext(")
-                        append("\"${metadataEntry.sourceFilePath.invariantSeparatorsPathString}\"")
+                        append("\"${documentMetadata.sourceFilePath.invariantSeparatorsPathString}\"")
                         append(", ")
                         append(fmElementStr)
                         append(")")
@@ -184,10 +184,10 @@ class KotlinRenderer internal constructor(
                     appendLine()
                 }
 
-                metadataEntry.routeWithSlug?.let { routeWithSlug ->
+                documentMetadata.routeWithSlug?.let { routeWithSlug ->
                     append("@Page(\"")
                     append(frontMatterData?.routeOverride?.let {
-                        if (it.startsWith("/")) it else metadataEntry.routeWithoutSlug + it
+                        if (it.startsWith("/")) it else documentMetadata.routeWithoutSlug + it
                     } ?: routeWithSlug)
                     appendLine("\")")
 
@@ -206,7 +206,7 @@ class KotlinRenderer internal constructor(
         )
 
         indentCount++
-        RenderVisitor(output, metadataEntry, frontMatterData).visitAndFinish(node)
+        RenderVisitor(output, documentMetadata, frontMatterData).visitAndFinish(node)
         indentCount--
 
         assert(indentCount == 0)
@@ -280,14 +280,14 @@ class KotlinRenderer internal constructor(
 
     private inner class RenderVisitor(
         private val output: Appendable,
-        private val metadataEntry: NodeCache.Metadata.Entry,
+        private val documentMetadata: NodeCache.Metadata.Entry,
         frontMatterData: FrontMatterData?
     ) :
         AbstractVisitor() {
         private val onFinish = Stack<() -> Unit>()
 
-        private val fileLocation = MarkdownLocation(metadataEntry.sourceFile, metadataEntry.sourceFilePath)
-        private fun Node.toLocation() = metadataEntry.locationOf(this)
+        private val fileLocation = MarkdownLocation(documentMetadata.sourceFile, documentMetadata.sourceFilePath)
+        private fun Node.toLocation() = documentMetadata.locationOf(this)
 
         fun finish() {
             onFinish.forEach { action -> action() }
@@ -425,13 +425,13 @@ class KotlinRenderer internal constructor(
             val linkPath = link.destination.substring(0, suffixStart)
             val linkSuffix = link.destination.substring(suffixStart)
             if (linkPath.endsWith(".md") && !linkPath.contains("://")) {
-                val destinationPath = metadataEntry.sourceFilePath.resolveSibling(linkPath).normalize().toString()
+                val destinationPath = documentMetadata.sourceFilePath.resolveSibling(linkPath).normalize().toString()
                 val destinationNode = nodeCache.getRelative(destinationPath.removePrefix("/"))
                 if (destinationNode != null) {
                     // Only Markdown files under the pages package get a route. Others (e.g. a component written in
                     // Markdown) are only usable from code, so there's nothing for a link to point at.
                     val destinationRouteWithSlug = nodeCache.metadata.getValue(destinationNode).routeWithSlug
-                        ?: error("Markdown file link '${link.destination}' in '${metadataEntry.sourceFilePath}' links to a Markdown file which is not a page (its package is not under the pages package), so it has no route to link to.")
+                        ?: error("Markdown file link '${link.destination}' in '${documentMetadata.sourceFilePath}' links to a Markdown file which is not a page (its package is not under the pages package), so it has no route to link to.")
 
                     // Retrieve the destination's route override, if present
                     val frontMatterData = with(FrontMatterVisitor()) {
