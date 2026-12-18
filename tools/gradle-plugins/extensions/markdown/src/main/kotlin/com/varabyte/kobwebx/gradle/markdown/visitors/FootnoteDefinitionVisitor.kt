@@ -1,4 +1,4 @@
-package com.varabyte.kobwebx.gradle.markdown.ext.footnotes
+package com.varabyte.kobwebx.gradle.markdown.visitors
 
 import org.commonmark.ext.footnotes.FootnoteDefinition
 import org.commonmark.node.AbstractVisitor

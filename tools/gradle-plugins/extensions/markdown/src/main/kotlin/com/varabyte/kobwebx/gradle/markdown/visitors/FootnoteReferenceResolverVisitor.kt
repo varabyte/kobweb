@@ -1,5 +1,8 @@
-package com.varabyte.kobwebx.gradle.markdown.ext.footnotes
+package com.varabyte.kobwebx.gradle.markdown.visitors
 
+import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteBackReference
+import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteSection
+import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.ResolvedFootnoteReference
 import org.commonmark.ext.footnotes.FootnoteDefinition
 import org.commonmark.ext.footnotes.FootnoteReference
 import org.commonmark.node.AbstractVisitor

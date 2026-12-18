@@ -1,12 +1,14 @@
-package com.varabyte.kobwebx.gradle.markdown.ext.kobwebcall
+package com.varabyte.kobwebx.gradle.markdown.visitors
 
 import com.varabyte.kobwebx.gradle.markdown.children
+import com.varabyte.kobwebx.gradle.markdown.ext.kobwebcall.KobwebCall
+import com.varabyte.kobwebx.gradle.markdown.ext.kobwebcall.KobwebCallBlock
 import org.commonmark.node.AbstractVisitor
 import org.commonmark.node.CustomBlock
 import org.commonmark.node.Node
 
 /** A visitor that should only be used with a [KobwebCallBlock], extracting relevant information from it. */
-class KobwebCallBlockVisitor : AbstractVisitor() {
+internal class KobwebCallBlockVisitor : AbstractVisitor() {
     var call: KobwebCall? = null
         private set
 

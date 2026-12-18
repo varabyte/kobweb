@@ -9,11 +9,8 @@ import com.varabyte.kobwebx.frontmatter.FrontMatterElement
 import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteBackReference
 import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteSection
 import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.ResolvedFootnoteReference
-import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteDefinitionVisitor
-import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteReferenceResolverVisitor
 import com.varabyte.kobwebx.gradle.markdown.ext.kobwebcall.KobwebCall
 import com.varabyte.kobwebx.gradle.markdown.ext.kobwebcall.KobwebCallBlock
-import com.varabyte.kobwebx.gradle.markdown.ext.kobwebcall.KobwebCallBlockVisitor
 import com.varabyte.kobwebx.gradle.markdown.frontmatter.FrontMatterBlock
 import com.varabyte.kobwebx.gradle.markdown.handlers.MarkdownHandlers
 import com.varabyte.kobwebx.gradle.markdown.handlers.NodeScope
@@ -22,6 +19,9 @@ import com.varabyte.kobwebx.gradle.markdown.report.MarkdownReporter
 import com.varabyte.kobwebx.gradle.markdown.report.at
 import com.varabyte.kobwebx.gradle.markdown.util.NodeCache
 import com.varabyte.kobwebx.gradle.markdown.util.escapeQuotes
+import com.varabyte.kobwebx.gradle.markdown.visitors.FootnoteDefinitionVisitor
+import com.varabyte.kobwebx.gradle.markdown.visitors.FootnoteReferenceResolverVisitor
+import com.varabyte.kobwebx.gradle.markdown.visitors.KobwebCallBlockVisitor
 import org.commonmark.ext.footnotes.FootnoteDefinition
 import org.commonmark.ext.gfm.tables.TableBlock
 import org.commonmark.ext.gfm.tables.TableBody
