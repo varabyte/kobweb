@@ -7,6 +7,7 @@ Things to check before and after every release.
 ### Confirm versions
 
 * See if any versions should be bumped up in `libs.versions.toml`
+* See if any of the bundler versions should be upgraded (search for `NodeBundlerBlock(defaultVersion = "...")`).
 * Check `README.md` badges
 * Check `COMPATIBILITY.md` table
 
