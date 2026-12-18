@@ -544,21 +544,25 @@ abstract class MarkdownHandlers @Inject constructor(project: Project) {
         inlineTag.set { htmlInline ->
             val tag = htmlInline.literal
 
+            // A tag without a partner reports an error but emits no brace, so the generated code stays balanced and the
+            // rest of the file can still be checked for errors
             val scope = this
             buildString {
                 if (!htmlInline.isClosingTag()) {
                     append(rawTag.get().invoke(scope, tag.stripTagBrackets().trim()))
                     if (htmlInline.isOpeningTag()) {
-                        if (!htmlInline.hasPartnerTag()) {
+                        if (htmlInline.hasPartnerTag()) {
+                            append(" {")
+                        } else {
                             reporter.error("Inline HTML tag `$tag` isn't closed within its paragraph")
                         }
-                        append(" {")
                     }
                 } else {
-                    if (!htmlInline.hasPartnerTag()) {
+                    if (htmlInline.hasPartnerTag()) {
+                        append("}")
+                    } else {
                         reporter.error("Inline HTML tag `$tag` has no opening tag within its paragraph")
                     }
-                    append("}")
                 }
             }
         }

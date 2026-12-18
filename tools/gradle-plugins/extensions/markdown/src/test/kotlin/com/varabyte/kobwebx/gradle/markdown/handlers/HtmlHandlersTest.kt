@@ -3,6 +3,8 @@
 package com.varabyte.kobwebx.gradle.markdown.handlers
 
 import com.varabyte.kobwebx.gradle.markdown.testutil.MarkdownRenderFixture
+import com.varabyte.kobwebx.gradle.markdown.testutil.RecordingReporter
+import com.varabyte.kobwebx.gradle.markdown.testutil.RecordingReporter.Allow
 import com.varabyte.kobwebx.gradle.markdown.testutil.TRIPLE_QUOTE
 import com.varabyte.kobwebx.gradle.markdown.testutil.assertContainsKotlin
 import com.varabyte.truthish.*
@@ -232,57 +234,90 @@ class HtmlHandlersTest {
 
     // Handler under test: inlineTag
     @Test
-    fun `reports inline tag that is never closed`() {
-        // The fixture's reporter throws on any report, which stops the render at the first error
-        val error = assertThrows<AssertionError> {
-            fixture.renderMarkdown(
-                """This is <span class="hint">important.""",
-                filePath = "Hello.md",
-                route = null,
-                funName = "Hello",
-            )
-        }
+    fun `reports inline tag that is never closed and renders it empty`() {
+        val reporter = RecordingReporter(Allow.ERRORS_ONLY)
+        val output = fixture.renderMarkdown(
+            """This is <span class="hint">important.""",
+            filePath = "Hello.md",
+            route = null,
+            funName = "Hello",
+            reporter = reporter,
+        )
 
-        assertThat(error.message).isEqualTo(
+        assertThat(reporter.errors).containsExactly(
             """Hello.md:1:9 Inline HTML tag `<span class="hint">` isn't closed within its paragraph"""
         )
-    }
-
-    // Handler under test: inlineTag
-    @Test
-    fun `reports inline tag closed in a later paragraph`() {
-        val error = assertThrows<AssertionError> {
-            fixture.renderMarkdown(
-                """
-                <span>One
-
-                Two</span>
-                """,
-                filePath = "Hello.md",
-                route = null,
-                funName = "Hello",
-            )
-        }
-
-        assertThat(error.message).isEqualTo(
-            "Hello.md:1:1 Inline HTML tag `<span>` isn't closed within its paragraph"
+        output.assertContainsKotlin(
+            """
+            fun Hello() {
+                org.jetbrains.compose.web.dom.P {
+                    org.jetbrains.compose.web.dom.Text("This is ")
+                    com.varabyte.kobweb.compose.dom.GenericTag<org.w3c.dom.Element>("span", attrs = {attr("class", "hint")})
+                    org.jetbrains.compose.web.dom.Text("important.")
+                }
+            }
+            """
         )
     }
 
     // Handler under test: inlineTag
     @Test
-    fun `reports inline closing tag without an opening tag`() {
-        val error = assertThrows<AssertionError> {
-            fixture.renderMarkdown(
-                """Oops</span>""",
-                filePath = "Hello.md",
-                route = null,
-                funName = "Hello",
-            )
-        }
+    fun `reports both ends of an inline tag closed in a later paragraph`() {
+        val reporter = RecordingReporter(Allow.ERRORS_ONLY)
+        val output = fixture.renderMarkdown(
+            """
+            <span>One
 
-        assertThat(error.message).isEqualTo(
+            Two</span>
+            """,
+            filePath = "Hello.md",
+            route = null,
+            funName = "Hello",
+            reporter = reporter,
+        )
+
+        assertThat(reporter.errors).containsExactly(
+            "Hello.md:1:1 Inline HTML tag `<span>` isn't closed within its paragraph",
+            "Hello.md:3:4 Inline HTML tag `</span>` has no opening tag within its paragraph",
+        ).inOrder()
+        output.assertContainsKotlin(
+            """
+            fun Hello() {
+                org.jetbrains.compose.web.dom.P {
+                    com.varabyte.kobweb.compose.dom.GenericTag<org.w3c.dom.Element>("span", attrs = {})
+                    org.jetbrains.compose.web.dom.Text("One")
+                }
+                org.jetbrains.compose.web.dom.P {
+                    org.jetbrains.compose.web.dom.Text("Two")
+                }
+            }
+            """
+        )
+    }
+
+    // Handler under test: inlineTag
+    @Test
+    fun `reports inline closing tag without an opening tag and drops it`() {
+        val reporter = RecordingReporter(Allow.ERRORS_ONLY)
+        val output = fixture.renderMarkdown(
+            """Oops</span>""",
+            filePath = "Hello.md",
+            route = null,
+            funName = "Hello",
+            reporter = reporter,
+        )
+
+        assertThat(reporter.errors).containsExactly(
             "Hello.md:1:5 Inline HTML tag `</span>` has no opening tag within its paragraph"
+        )
+        output.assertContainsKotlin(
+            """
+            fun Hello() {
+                org.jetbrains.compose.web.dom.P {
+                    org.jetbrains.compose.web.dom.Text("Oops")
+                }
+            }
+            """
         )
     }
 
