@@ -19,6 +19,7 @@ import com.varabyte.kobwebx.gradle.markdown.report.MarkdownReporter
 import com.varabyte.kobwebx.gradle.markdown.report.at
 import com.varabyte.kobwebx.gradle.markdown.util.NodeCache
 import com.varabyte.kobwebx.gradle.markdown.util.escapeQuotes
+import com.varabyte.kobwebx.gradle.markdown.util.locationOf
 import com.varabyte.kobwebx.gradle.markdown.visitors.FootnoteDefinitionVisitor
 import com.varabyte.kobwebx.gradle.markdown.visitors.FootnoteReferenceResolverVisitor
 import com.varabyte.kobwebx.gradle.markdown.visitors.KobwebCallBlockVisitor
@@ -97,18 +98,18 @@ class KotlinRenderer internal constructor(
         // Each render produces a whole page, which only makes sense for the full parsed file
         require(node is Document) { "Expected a parsed Markdown document, got: ${node::class.simpleName}" }
 
+        val metadataEntry = nodeCache.metadata.getValue(node)
+
         node.accept(SoftLineBreakConversionVisitor())
         node.accept(TextMergingVisitor())
         val footnoteDefinitionVisitor = FootnoteDefinitionVisitor()
         node.accept(footnoteDefinitionVisitor)
-        node.accept(FootnoteReferenceResolverVisitor(footnoteDefinitionVisitor.definitions))
+        node.accept(FootnoteReferenceResolverVisitor(footnoteDefinitionVisitor.definitions, metadataEntry, reporter))
 
         val frontMatterData = with(FrontMatterVisitor()) {
             node.accept(this)
             this.data
         }
-
-        val metadataEntry = nodeCache.metadata.getValue(node)
 
         output.append(
             buildString {
@@ -286,14 +287,7 @@ class KotlinRenderer internal constructor(
         private val onFinish = Stack<() -> Unit>()
 
         private val fileLocation = MarkdownLocation(metadataEntry.sourceFile, metadataEntry.sourceFilePath)
-        private fun Node.toLocation(): MarkdownLocation {
-            val span = sourceSpans.firstOrNull() ?: return fileLocation
-            return MarkdownLocation(
-                metadataEntry.sourceFile,
-                metadataEntry.sourceFilePath,
-                MarkdownLocation.Position(line = span.lineIndex + 1, column = span.columnIndex + 1),
-            )
-        }
+        private fun Node.toLocation() = metadataEntry.locationOf(this)
 
         fun finish() {
             onFinish.forEach { action -> action() }

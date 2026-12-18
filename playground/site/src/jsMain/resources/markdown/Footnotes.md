@@ -40,10 +40,6 @@ Footnotes also work within `{{{ }}}` blocks:
 
 }}}
 
-A footnote that is never referenced is left out of the page, so the definition below this paragraph is not rendered.
-
-[^unused]: Nobody references this footnote, so you should not see this text anywhere.
-
 A reference without a definition stays as plain text: [^undefined]. So does an escaped reference: \[^named].
 
 [^outside]: This definition is written outside the `Folders` block.

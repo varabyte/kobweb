@@ -2,12 +2,27 @@
 
 package com.varabyte.kobwebx.gradle.markdown.ext.footnotes
 
+import com.varabyte.kobweb.gradle.core.util.Reporter
 import com.varabyte.kobwebx.gradle.markdown.MarkdownRenderFixture
 import com.varabyte.kobwebx.gradle.markdown.assertContainsKotlin
+import com.varabyte.truthish.assertThat
+import com.varabyte.truthish.assertions.containsExactly
 import org.junit.Rule
 import org.junit.Test
+import kotlin.test.fail
 
 class FootnotesTest {
+    /** Collects warnings for a test to check, and fails the test on any error. */
+    private class CollectWarningsReporter : Reporter {
+        val warnings: List<String>
+            field = mutableListOf<String>()
+
+        override fun error(message: String) = fail(message)
+        override fun warn(message: String) {
+            warnings.add(message)
+        }
+    }
+
     @get:Rule
     val fixture = MarkdownRenderFixture()
 
@@ -478,6 +493,8 @@ class FootnotesTest {
 
     @Test
     fun `leaves out definitions nobody references`() {
+        // Also warns as a side effect
+        val reporter = CollectWarningsReporter()
         val output = fixture.renderMarkdown(
             """
             Plain text.
@@ -487,13 +504,92 @@ class FootnotesTest {
             filePath = "Hello.md",
             route = null,
             funName = "Hello",
+            reporter = reporter,
         )
 
+        assertThat(reporter.warnings).containsExactly(
+            "Hello.md:3:1 Footnote `[^unused]` is left out because no text on the page references it."
+        )
         output.assertContainsKotlin(
             """
             fun Hello() {
                 org.jetbrains.compose.web.dom.P {
                     org.jetbrains.compose.web.dom.Text("Plain text.")
+                }
+            }
+            """
+        )
+    }
+
+    @Test
+    fun `warns about definitions only referenced by other unreferenced definitions`() {
+        val reporter = CollectWarningsReporter()
+        val output = fixture.renderMarkdown(
+            """
+            Plain text.
+
+            [^a]: See also[^b]
+            [^b]: Only cited by a
+            """,
+            filePath = "Hello.md",
+            route = null,
+            funName = "Hello",
+            reporter = reporter,
+        )
+
+        assertThat(reporter.warnings).containsExactly(
+            "Hello.md:3:1 Footnote `[^a]` is left out because no text on the page references it.",
+            "Hello.md:4:1 Footnote `[^b]` is left out because no text on the page references it.",
+        )
+        output.assertContainsKotlin(
+            """
+            fun Hello() {
+                org.jetbrains.compose.web.dom.P {
+                    org.jetbrains.compose.web.dom.Text("Plain text.")
+                }
+            }
+            """
+        )
+    }
+
+    @Test
+    fun `leaves out duplicate definitions`() {
+        // Also warns as a side effect
+        val reporter = CollectWarningsReporter()
+        val output = fixture.renderMarkdown(
+            """
+            Text[^note].
+
+            [^note]: First note
+            [^NOTE]: Second note
+            """,
+            filePath = "Hello.md",
+            route = null,
+            funName = "Hello",
+            reporter = reporter,
+        )
+
+        assertThat(reporter.warnings).containsExactly(
+            "Hello.md:4:1 Footnote `[^NOTE]` is defined more than once, so only the first definition is used."
+        )
+        output.assertContainsKotlin(
+            """
+            fun Hello() {
+                org.jetbrains.compose.web.dom.P {
+                    org.jetbrains.compose.web.dom.Text("Text")
+                    org.jetbrains.compose.web.dom.Sup(attrs = { classes("footnote-ref"); id("fnref-note") }) { org.jetbrains.compose.web.dom.A("#fn-note") { org.jetbrains.compose.web.dom.Text("1") } }
+                    org.jetbrains.compose.web.dom.Text(".")
+                }
+                org.jetbrains.compose.web.dom.Section(attrs = { classes("footnotes") }) {
+                    org.jetbrains.compose.web.dom.Ol {
+                        org.jetbrains.compose.web.dom.Li(attrs = { id("fn-note") }) {
+                            org.jetbrains.compose.web.dom.P {
+                                org.jetbrains.compose.web.dom.Text("First note")
+                                org.jetbrains.compose.web.dom.Text(" ")
+                                org.jetbrains.compose.web.dom.A("#fnref-note", attrs = { classes("footnote-backref"); attr("aria-label", "Back to reference 1") }) { org.jetbrains.compose.web.dom.Text("↩\uFE0E") }
+                            }
+                        }
+                    }
                 }
             }
             """

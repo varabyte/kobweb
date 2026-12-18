@@ -3,6 +3,9 @@ package com.varabyte.kobwebx.gradle.markdown.visitors
 import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteBackReference
 import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.FootnoteSection
 import com.varabyte.kobwebx.gradle.markdown.ext.footnotes.ResolvedFootnoteReference
+import com.varabyte.kobwebx.gradle.markdown.report.MarkdownReporter
+import com.varabyte.kobwebx.gradle.markdown.util.NodeCache
+import com.varabyte.kobwebx.gradle.markdown.util.locationOf
 import org.commonmark.ext.footnotes.FootnoteDefinition
 import org.commonmark.ext.footnotes.FootnoteReference
 import org.commonmark.node.AbstractVisitor
@@ -20,14 +23,19 @@ import org.commonmark.node.Text
  *
  * Each definition will also now end with a [FootnoteBackReference] for every reference to it.
  *
- * Definitions that nothing references are removed.
+ * Definitions that nothing references, or that repeat an earlier label, are removed, with a warning for each.
  *
  * [Accept][Node.accept] this on the root [Document], since it does work both before and after visiting the rest of the
  * tree.
  *
  * @param definitions Every footnote definition in the document, e.g. as collected by [FootnoteDefinitionVisitor].
+ * @param metadataEntry The metadata of the document, used to locate warnings.
  */
-internal class FootnoteReferenceResolverVisitor(private val definitions: List<FootnoteDefinition>) : AbstractVisitor() {
+internal class FootnoteReferenceResolverVisitor(
+    private val definitions: List<FootnoteDefinition>,
+    private val metadataEntry: NodeCache.Metadata.Entry,
+    private val reporter: MarkdownReporter,
+) : AbstractVisitor() {
     // Same lookup rules (case-insensitive, first definition wins) that commonmark used to create the references
     private val definitionsByLabel = DefinitionMap(FootnoteDefinition::class.java).apply {
         definitions.forEach { putIfAbsent(it.label, it) }
@@ -89,6 +97,17 @@ internal class FootnoteReferenceResolverVisitor(private val definitions: List<Fo
         while (index < referenced.size) {
             visitChildren(referenced[index])
             index++
+        }
+
+        definitions.forEach { definition ->
+            val message = when {
+                definitionsByLabel.get(definition.label) !== definition ->
+                    "Footnote `[^${definition.label}]` is defined more than once, so only the first definition is used."
+                definition !in footnoteNumbers ->
+                    "Footnote `[^${definition.label}]` is left out because no text on the page references it."
+                else -> return@forEach
+            }
+            reporter.warn(metadataEntry.locationOf(definition), message)
         }
 
         if (referenced.isEmpty()) return

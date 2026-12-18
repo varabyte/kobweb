@@ -1,6 +1,7 @@
 package com.varabyte.kobwebx.gradle.markdown.util
 
 import com.varabyte.kobwebx.gradle.markdown.KotlinRenderer
+import com.varabyte.kobwebx.gradle.markdown.report.MarkdownLocation
 import org.commonmark.node.Node
 import org.commonmark.parser.Parser
 import java.io.File
@@ -92,4 +93,14 @@ internal class NodeCache(private val parser: Parser, private val roots: Set<File
     } catch (_: IOException) {
         null
     }
+}
+
+/** Returns where [node] is in this entry's source file, or just the file if [node] has no source position. */
+internal fun NodeCache.Metadata.Entry.locationOf(node: Node): MarkdownLocation {
+    val span = node.sourceSpans.firstOrNull()
+    return MarkdownLocation(
+        sourceFile,
+        sourceFilePath,
+        span?.let { MarkdownLocation.Position(line = it.lineIndex + 1, column = it.columnIndex + 1) },
+    )
 }
