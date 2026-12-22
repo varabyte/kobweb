@@ -1,10 +1,23 @@
-package com.varabyte.kobweb.ksp.common
+package com.varabyte.kobweb.project.common
 
 import com.varabyte.truthish.*
 import com.varabyte.truthish.assertions.*
 import org.junit.Test
 
 class RouteOverrideTest {
+    @Test
+    fun applyToDefaultRoute() {
+        assertThat(RouteOverride("other").applyTo("/a/b/slug")).isEqualTo("/a/b/other")
+        assertThat(RouteOverride("d/other").applyTo("/a/b/slug")).isEqualTo("/a/b/d/other")
+        assertThat(RouteOverride("d/").applyTo("/a/b/slug")).isEqualTo("/a/b/d/slug")
+        assertThat(RouteOverride("/d/other").applyTo("/a/b/slug")).isEqualTo("/d/other")
+        assertThat(RouteOverride("/").applyTo("/a/b/slug")).isEqualTo("/slug")
+        assertThat(RouteOverride("{}").applyTo("/a/b/slug")).isEqualTo("/a/b/{slug}")
+        assertThat(RouteOverride("{...?}").applyTo("/a/b/slug")).isEqualTo("/a/b/{...slug?}")
+        assertThat(RouteOverride("index").applyTo("/a/b/slug")).isEqualTo("/a/b/index")
+        assertThat(RouteOverride("other").applyTo("/slug")).isEqualTo("/other")
+    }
+
     @Test
     fun validOverridesHaveNoProblems() {
         listOf(

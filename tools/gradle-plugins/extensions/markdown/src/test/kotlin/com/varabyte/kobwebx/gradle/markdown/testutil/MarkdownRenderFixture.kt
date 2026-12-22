@@ -71,7 +71,8 @@ class MarkdownRenderFixture : TestRule {
      * Renders [markdown] (after trimming it with [trimIndent]) as if it were the file at [filePath] (relative to the
      * Markdown root) in package [pkg].
      *
-     * Pass a null [route] for a Markdown file outside the pages package.
+     * [route] is the page's route before any `routeOverride` in the front matter is applied. Pass null for a Markdown
+     * file outside the pages package.
      *
      * Set [dependsOnMarkdownArtifact] to simulate a site that depends on Kobweb's optional `kobwebx-markdown` library.
      * With it present, each generated page also registers a `MarkdownContext` (the source file path plus its front

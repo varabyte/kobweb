@@ -3,7 +3,6 @@ package com.varabyte.kobweb.ksp.frontend
 import com.google.devtools.ksp.processing.KSPLogger
 import com.google.devtools.ksp.symbol.KSFunctionDeclaration
 import com.varabyte.kobweb.ksp.common.PAGE_FQN
-import com.varabyte.kobweb.ksp.common.RouteOverride
 import com.varabyte.kobweb.ksp.common.toRoute
 import com.varabyte.kobweb.ksp.common.reportProblems
 import com.varabyte.kobweb.ksp.symbol.getAnnotationsByName
@@ -12,6 +11,7 @@ import com.varabyte.kobweb.ksp.util.isComposable
 import com.varabyte.kobweb.ksp.util.receiverClass
 import com.varabyte.kobweb.ksp.util.toPackageName
 import com.varabyte.kobweb.project.common.PackageName
+import com.varabyte.kobweb.project.common.RouteOverride
 import com.varabyte.kobweb.project.frontend.PageEntry
 
 /**

@@ -8,6 +8,7 @@ import com.varabyte.kobweb.ksp.util.getArgumentValue
 import com.varabyte.kobweb.ksp.util.toPackageName
 import com.varabyte.kobweb.project.common.DynamicRouteSegment
 import com.varabyte.kobweb.project.common.PackageName
+import com.varabyte.kobweb.project.common.RouteOverride
 import com.varabyte.kobweb.project.common.toRouteSegment
 
 /**

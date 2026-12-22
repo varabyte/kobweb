@@ -173,6 +173,72 @@ class MarkdownLinkTest {
     }
 
     @Test
+    fun `keeps the target's slug if its route override ends in a slash`() {
+        fixture.addMarkdownFile(
+            """
+            ---
+            routeOverride: posts/
+            ---
+
+            Hello
+            """,
+            filePath = "blog/my_post.md",
+            route = "/blog/my-post",
+        )
+        val output = fixture.renderMarkdown(
+            "[Read](my_post.md)",
+            filePath = "blog/Index.md",
+            route = "/blog/",
+            funName = "IndexPage",
+        )
+
+        output.assertContainsKotlin(
+            """
+            fun IndexPage() {
+                org.jetbrains.compose.web.dom.P {
+                    org.jetbrains.compose.web.dom.A("/blog/posts/my-post") {
+                        org.jetbrains.compose.web.dom.Text("Read")
+                    }
+                }
+            }
+            """
+        )
+    }
+
+    @Test
+    fun `resolves the target's relative route override against its route and not its source folder`() {
+        fixture.addMarkdownFile(
+            """
+            ---
+            routeOverride: first-post
+            ---
+
+            Hello
+            """,
+            filePath = "pages/blog/Post.md",
+            route = "/blog/post",
+        )
+        val output = fixture.renderMarkdown(
+            "[Read](Post.md)",
+            filePath = "pages/blog/Index.md",
+            route = "/blog/",
+            funName = "IndexPage",
+        )
+
+        output.assertContainsKotlin(
+            """
+            fun IndexPage() {
+                org.jetbrains.compose.web.dom.P {
+                    org.jetbrains.compose.web.dom.A("/blog/first-post") {
+                        org.jetbrains.compose.web.dom.Text("Read")
+                    }
+                }
+            }
+            """
+        )
+    }
+
+    @Test
     fun `leaves external markdown links alone`() {
         val output = fixture.renderMarkdown(
             "[Readme](https://example.com/README.md)",

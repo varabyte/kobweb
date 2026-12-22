@@ -1,5 +1,7 @@
 package com.varabyte.kobwebx.gradle.markdown.util
 
+import com.varabyte.kobweb.common.navigation.Route
+import com.varabyte.kobweb.project.common.RouteOverride
 import com.varabyte.kobweb.project.common.toRouteSegment
 import com.varabyte.kobwebx.frontmatter.FrontMatterElement
 import java.io.File
@@ -26,24 +28,24 @@ internal object RouteUtils {
 
     fun getSlug(file: File) = file.toSlug()
 
+    fun getRoute(defaultRoute: String, routeOverride: String?): Route {
+        if (routeOverride.isNullOrBlank()) return Route(defaultRoute)
+
+        val defaultRouteWithSlug = if (defaultRoute.endsWith('/')) "${defaultRoute}index" else defaultRoute
+        val route = RouteOverride(routeOverride).applyTo(defaultRouteWithSlug)
+        // Users write "index" to ask for a folder's own route, but it isn't part of the final URL
+        return Route(if (route.endsWith("/index")) route.removeSuffix("index") else route)
+    }
+
     /**
-     * Return the final route that will be generated for this markdown file.
+     * Return the final route that will be generated for this Markdown file.
      *
      * This final route may be partially or entirely affected by a route override set in the front matter.
      */
-    fun getRoute(file: File, frontMatter: FrontMatterElement): String {
-        val defaultSlug = file.toSlug()
-        val routeOverride = frontMatter[FRONTMATTER_KEY_ROUTE_OVERRIDE]?.singleOrNull()
-            ?.let { route -> if (route.endsWith('/')) "$route$defaultSlug" else route }
-            // Front-matter instructs users to use "index" to indicate an index page, but we don't want to actually show
-            // that to the user if we encounter that.
-            ?.let { route -> if (route.endsWith("/index")) route.removeSuffix("index") else route }
-
-
-        return if (routeOverride == null) {
-            "/${file.toRoutePrefix()}$defaultSlug"
-        } else {
-            if (routeOverride.startsWith('/')) routeOverride else "/${file.toRoutePrefix()}$routeOverride"
-        }
+    fun getRoute(file: File, frontMatter: FrontMatterElement): Route {
+        return getRoute(
+            defaultRoute = "/${file.toRoutePrefix()}${file.toSlug()}",
+            routeOverride = frontMatter[FRONTMATTER_KEY_ROUTE_OVERRIDE]?.singleOrNull(),
+        )
     }
 }

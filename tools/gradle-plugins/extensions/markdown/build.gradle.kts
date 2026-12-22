@@ -31,6 +31,8 @@ dependencies {
     testImplementation(libs.truthish)
     // Tests construct plugin classes directly, so they need at runtime what the Kobweb plugins otherwise provide
     testImplementation(projects.tools.gradlePlugins.core)
+    // Provided by Gradle in real builds
+    testRuntimeOnly(gradleKotlinDsl())
 }
 
 gradlePlugin {

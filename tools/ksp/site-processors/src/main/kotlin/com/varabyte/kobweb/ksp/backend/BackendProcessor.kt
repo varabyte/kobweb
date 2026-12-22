@@ -23,7 +23,6 @@ import com.varabyte.kobweb.ksp.common.INIT_API_CONTEXT_FQN
 import com.varabyte.kobweb.ksp.common.INIT_API_FQN
 import com.varabyte.kobweb.ksp.common.PACKAGE_MAPPING_API_FQN
 import com.varabyte.kobweb.ksp.common.PackageRouteMapping
-import com.varabyte.kobweb.ksp.common.RouteOverride
 import com.varabyte.kobweb.ksp.common.getPackageRouteMapping
 import com.varabyte.kobweb.ksp.common.toRoute
 import com.varabyte.kobweb.ksp.common.toRouteSegmentsByPackage
@@ -41,6 +40,7 @@ import com.varabyte.kobweb.project.backend.InitApiEntry
 import com.varabyte.kobweb.project.backend.assertValid
 import com.varabyte.kobweb.project.common.DynamicRouteSegment
 import com.varabyte.kobweb.project.common.PackageName
+import com.varabyte.kobweb.project.common.RouteOverride
 import com.varabyte.kobweb.project.common.nonStrictDefault
 import com.varabyte.kobweb.project.frontend.FrontendData
 import kotlinx.serialization.json.Json

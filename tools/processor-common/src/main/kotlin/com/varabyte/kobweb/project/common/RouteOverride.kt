@@ -1,17 +1,40 @@
-package com.varabyte.kobweb.ksp.common
-
-import com.google.devtools.ksp.processing.KSPLogger
-import com.google.devtools.ksp.symbol.FileLocation
-import com.google.devtools.ksp.symbol.KSAnnotation
-import com.varabyte.kobweb.project.common.DynamicRouteSegment
+package com.varabyte.kobweb.project.common
 
 /**
  * A user-specified value which changes some or all of a generated route, e.g. the `"d/e/f/{}"` in `@Page("d/e/f/{}")`.
  *
- * See [KSFile.toRoute][com.varabyte.kobweb.ksp.common.toRoute] for how this is applied.
+ * See [applyTo] for how this is applied.
  */
 @JvmInline
 value class RouteOverride(val value: String) {
+    /**
+     * Return the result of applying this override to [defaultRoute].
+     *
+     * An override that starts with a slash replaces the whole route. Otherwise, it is relative to the default route's
+     * parent. An override that ends with a slash keeps the default slug, and an inferred dynamic slug (`{}`) is named
+     * after it.
+     *
+     * For example, given the default route `/a/b/slug`, the override `d/other` results in `/a/b/d/other`, and `/d/{}`
+     * results in `/d/{slug}`.
+     *
+     * An `index` slug is treated like any other name.
+     *
+     * @param defaultRoute An absolute route which must end with a slug, e.g. `/a/b/index` and not `/a/b/`.
+     */
+    fun applyTo(defaultRoute: String): String {
+        val defaultSlug = defaultRoute.substringAfterLast('/')
+        val route = if (value.startsWith('/')) value else "${defaultRoute.substringBeforeLast('/')}/$value"
+
+        val slug = route.substringAfterLast('/')
+        val dynamicSlug = DynamicRouteSegment.tryCreate(slug)
+        val finalSlug = when {
+            slug.isEmpty() -> defaultSlug
+            dynamicSlug != null && dynamicSlug.isInferred -> dynamicSlug.withReplacedName(defaultSlug).rawValue
+            else -> slug
+        }
+        return "${route.substringBeforeLast('/')}/$finalSlug"
+    }
+
     /**
      * The kinds of problem [findProblems] checks for.
      */
@@ -131,23 +154,4 @@ value class RouteOverride(val value: String) {
 
         fun String.percentEncode() = toByteArray(Charsets.UTF_8).joinToString("") { "%%%02X".format(it) }
     }
-}
-
-/**
- * Log an error for each problem found in this override (see [RouteOverride.findProblems]).
- *
- * @param annotation The annotation this override came from, e.g. `@Page("...")`, used to describe the problem and
- *   where it is.
- *
- * @return true if any problems were reported, in which case the declaration this override belongs to should be skipped.
- */
-fun RouteOverride.reportProblems(annotation: KSAnnotation, logger: KSPLogger): Boolean {
-    // KSP doesn't always know where an annotation is (e.g. one on a property), in which case we point at what it's
-    // attached to instead, so the message still shows a file and line
-    val symbol = annotation.takeIf { it.location is FileLocation } ?: annotation.parent
-    val problems = findProblems()
-    problems.forEach { problem ->
-        logger.error("`@${annotation.shortName.asString()}(\"$this\")` is invalid. $problem", symbol)
-    }
-    return problems.isNotEmpty()
 }

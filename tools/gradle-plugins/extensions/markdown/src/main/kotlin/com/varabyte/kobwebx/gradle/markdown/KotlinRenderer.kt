@@ -1,7 +1,6 @@
 package com.varabyte.kobwebx.gradle.markdown
 
 import com.varabyte.kobweb.common.collect.TypedMap
-import com.varabyte.kobweb.common.navigation.Route
 import com.varabyte.kobweb.project.common.FqNameShortcut
 import com.varabyte.kobweb.project.common.PackageName
 import com.varabyte.kobweb.project.common.PackageShortcut
@@ -18,6 +17,7 @@ import com.varabyte.kobwebx.gradle.markdown.report.MarkdownLocation
 import com.varabyte.kobwebx.gradle.markdown.report.MarkdownReporter
 import com.varabyte.kobwebx.gradle.markdown.report.at
 import com.varabyte.kobwebx.gradle.markdown.util.NodeCache
+import com.varabyte.kobwebx.gradle.markdown.util.RouteUtils
 import com.varabyte.kobwebx.gradle.markdown.util.escapeQuotes
 import com.varabyte.kobwebx.gradle.markdown.util.locationOf
 import com.varabyte.kobwebx.gradle.markdown.visitors.FootnoteDefinitionVisitor
@@ -185,11 +185,9 @@ class KotlinRenderer internal constructor(
                 }
 
                 documentMetadata.routeWithSlug?.let { routeWithSlug ->
-                    append("@Page(\"")
-                    append(frontMatterData?.routeOverride?.let {
-                        if (it.startsWith("/")) it else documentMetadata.routeWithoutSlug + it
-                    } ?: routeWithSlug)
-                    appendLine("\")")
+                    val route = RouteUtils.getRoute(routeWithSlug, frontMatterData?.routeOverride)
+                    // `@Page` appends the Kotlin file's name to a route that ends in a slash, unless we say "index"
+                    appendLine("@Page(\"$route${if (route.hasTrailingSlash) "index" else ""}\")")
 
                     (frontMatterData?.layout ?: defaultLayout)?.let { layout ->
                         if (layout.isNotEmpty()) {
@@ -439,12 +437,12 @@ class KotlinRenderer internal constructor(
                         this.data
                     }
 
-                    val route = Route(frontMatterData?.routeOverride ?: destinationRouteWithSlug)
+                    val route = RouteUtils.getRoute(destinationRouteWithSlug, frontMatterData?.routeOverride)
                     if (route.isDynamic) {
                         error("Markdown file link '${link.destination}' links to file with dynamic route override. This is not supported!")
                     }
 
-                    link.destination = route.resolve(destinationPath) + linkSuffix
+                    link.destination = "$route$linkSuffix"
                 }
             }
 

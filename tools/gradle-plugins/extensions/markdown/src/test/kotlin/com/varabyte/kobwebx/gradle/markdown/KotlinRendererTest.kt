@@ -591,6 +591,63 @@ class KotlinRendererTest {
     }
 
     @Test
+    fun `route override ending in a slash keeps the slug`() {
+        val output = fixture.renderMarkdown(
+            """
+            ---
+            routeOverride: /articles/
+            ---
+
+            Hello
+            """,
+            filePath = "blog/Post.md",
+            route = "/blog/post",
+            funName = "PostPage",
+        )
+
+        output.assertContainsKotlin(
+            """
+            @Page("/articles/post")
+            @Composable
+            fun PostPage() {
+                org.jetbrains.compose.web.dom.P {
+                    org.jetbrains.compose.web.dom.Text("Hello")
+                }
+            }
+            """
+        )
+    }
+
+    // If a `@Page` route ends in a slash, Kobweb appends the name of the Kotlin file
+    @Test
+    fun `route override that is just index keeps index in the page annotation`() {
+        val output = fixture.renderMarkdown(
+            """
+            ---
+            routeOverride: index
+            ---
+
+            Hello
+            """,
+            filePath = "blog/Post.md",
+            route = "/blog/post",
+            funName = "PostPage",
+        )
+
+        output.assertContainsKotlin(
+            """
+            @Page("/blog/index")
+            @Composable
+            fun PostPage() {
+                org.jetbrains.compose.web.dom.P {
+                    org.jetbrains.compose.web.dom.Text("Hello")
+                }
+            }
+            """
+        )
+    }
+
+    @Test
     fun `unwraps paragraphs only in tight lists`() {
         val tightOutput = fixture.renderMarkdown(
             """

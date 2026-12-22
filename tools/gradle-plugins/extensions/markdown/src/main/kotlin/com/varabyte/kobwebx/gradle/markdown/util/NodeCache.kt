@@ -40,9 +40,7 @@ internal class NodeCache(private val parser: Parser, private val roots: Set<File
             val outputRootPath: Path,
             val `package`: String,
             val routeWithSlug: String?,
-        ) {
-            val routeWithoutSlug = routeWithSlug?.let { it.substringBeforeLast("/") + "/" }
-        }
+        )
 
         operator fun set(node: Node, entry: Entry) {
             map[node] = entry
