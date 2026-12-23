@@ -62,6 +62,14 @@ class ProcessMarkdownTaskTest {
     }
 
     @Test
+    fun `entry for a hyphenated file name has a valid Kotlin name`() {
+        val entry = processMarkdown("Hello", filePath = "blog/my-post.md")
+
+        assertThat(entry.route).isEqualTo("/blog/my-post")
+        assertThat(entry.fqn).isEqualTo("org.example.pages.blog.MyPostPage")
+    }
+
+    @Test
     fun `entry respects the front matter's route override`() {
         val entry = processMarkdown(
             """

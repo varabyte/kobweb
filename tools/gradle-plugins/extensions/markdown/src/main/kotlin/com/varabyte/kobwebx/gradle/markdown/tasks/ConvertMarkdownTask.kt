@@ -31,7 +31,6 @@ import java.io.File
 import javax.inject.Inject
 import kotlin.io.path.Path
 import kotlin.io.path.invariantSeparatorsPathString
-import kotlin.io.path.nameWithoutExtension
 import kotlin.io.path.relativeTo
 
 @CacheableTask
@@ -135,12 +134,11 @@ abstract class ConvertMarkdownTask @Inject constructor(markdownBlock: MarkdownBl
 
                 val sourcePath = relativePath.toPath()
 
-                val outputFileName = sourcePath.nameWithoutExtension.replaceFirstChar { it.uppercase() }
                 val outputRootPathStr = documentMetadata.outputRootPath.invariantSeparatorsPathString
 
                 File(
                     getGenDir().get().asFile.resolve(outputRootPathStr),
-                    "$outputFileName.kt"
+                    "${sourcePath.kotlinName}.kt"
                 ).let { outputFile ->
                     outputFile.parentFile.mkdirs()
 
@@ -151,7 +149,7 @@ abstract class ConvertMarkdownTask @Inject constructor(markdownBlock: MarkdownBl
                         markdownDefaultRoot.orNull,
                         markdownImports.get(),
                         markdownHandlers,
-                        funName = sourcePath.capitalizedNameWithoutExtension +
+                        funName = sourcePath.kotlinName +
                             "Page".takeIf { documentMetadata.routeWithSlug != null }.orEmpty(),
                         dependsOnMarkdownArtifact.get(),
                         reporter,

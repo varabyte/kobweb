@@ -70,14 +70,19 @@ abstract class MarkdownTask @Inject constructor(
             return File(absolutePath.substring(0, absolutePath.length - relPath.length))
         }
 
-    protected val File.capitalizedNameWithoutExtension get(): String {
-        // The suggested replacement for "capitalize" is awful
-        @Suppress("DEPRECATION")
-        return nameWithoutExtension.capitalize()
+    /** This file's name (without its extension) converted into a Kotlin identifier. */
+    protected val File.kotlinName get(): String {
+        val identifier = nameWithoutExtension
+            .map { if (it.isLetterOrDigit() || it == '_') it else ' ' }
+            .joinToString("")
+            .split(' ')
+            .joinToString("") { part -> part.replaceFirstChar { it.uppercase() } }
+        check(identifier.isNotEmpty()) { "Cannot convert \"$name\" to a Kotlin name, all characters are invalid" }
+        return if (identifier.first().isDigit()) "_$identifier" else identifier
     }
 
-    protected val Path.capitalizedNameWithoutExtension get(): String {
-        return toFile().capitalizedNameWithoutExtension
+    protected val Path.kotlinName get(): String {
+        return toFile().kotlinName
     }
 
     protected fun RelativePath.toPath(): Path {

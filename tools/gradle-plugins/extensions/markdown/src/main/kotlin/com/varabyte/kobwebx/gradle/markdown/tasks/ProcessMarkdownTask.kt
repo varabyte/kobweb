@@ -80,8 +80,7 @@ abstract class ProcessMarkdownTask @Inject constructor(markdownBlock: MarkdownBl
                             .accept(visitor)
 
                         val fmElement = visitor.frontMatterElement ?: FrontMatterElement.EmptyMap
-                        val funName = fmElement["funName"]?.singleOrNull()
-                            ?: "${mdFile.capitalizedNameWithoutExtension}Page"
+                        val funName = fmElement["funName"]?.singleOrNull() ?: "${mdFile.kotlinName}Page"
                         add(
                             MarkdownEntry(
                                 filePath = relativePagePath.invariantSeparatorsPathString,
