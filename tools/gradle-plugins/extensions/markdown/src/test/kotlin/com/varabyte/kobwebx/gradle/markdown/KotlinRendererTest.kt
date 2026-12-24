@@ -647,6 +647,103 @@ class KotlinRendererTest {
         )
     }
 
+    // Unquoted, `{}` is an empty YAML map, not the text of a dynamic route
+    @Test
+    fun `reports route override parsed as a map`() {
+        val reporter = RecordingReporter(Allow.ERRORS_ONLY)
+        val _ = fixture.renderMarkdown(
+            """
+            ---
+            routeOverride: {}
+            ---
+
+            Hello
+            """,
+            filePath = "blog/Post.md",
+            route = "/blog/post",
+            funName = "PostPage",
+            reporter = reporter,
+        )
+
+        assertThat(reporter.errors).containsExactly(
+            "blog/Post.md Front matter `routeOverride` must be a string, but YAML parsed it as a map. Wrap the value in quotes to keep it as text."
+        )
+    }
+
+    @Test
+    fun `reports layout parsed as a list`() {
+        val reporter = RecordingReporter(Allow.ERRORS_ONLY)
+        val _ = fixture.renderMarkdown(
+            """
+            ---
+            layout: [.components.layouts.PageLayout]
+            ---
+
+            Hello
+            """,
+            filePath = "blog/Post.md",
+            route = "/blog/post",
+            funName = "PostPage",
+            reporter = reporter,
+        )
+
+        assertThat(reporter.errors).containsExactly(
+            "blog/Post.md Front matter `layout` must be a string, but YAML parsed it as a list. Wrap the value in quotes to keep it as text."
+        )
+    }
+
+    @Test
+    fun `reports imports that are not a list`() {
+        val reporter = RecordingReporter(Allow.ERRORS_ONLY)
+        val _ = fixture.renderMarkdown(
+            """
+            ---
+            imports: .components.widgets.*
+            ---
+
+            Hello
+            """,
+            filePath = "blog/Post.md",
+            route = "/blog/post",
+            funName = "PostPage",
+            reporter = reporter,
+        )
+
+        assertThat(reporter.errors).containsExactly(
+            "blog/Post.md Front matter `imports` must be a list of strings, but YAML parsed it as a string. Write each import as a list item, e.g. `imports: [\".components.widgets.*\"]`."
+        )
+    }
+
+    @Test
+    fun `user front matter keys can hold any type`() {
+        val output = fixture.renderMarkdown(
+            """
+            ---
+            title: Post
+            tags: [kotlin, web]
+            author: {name: Ada}
+            ---
+
+            Hello
+            """,
+            filePath = "blog/Post.md",
+            route = "/blog/post",
+            funName = "PostPage",
+        )
+
+        output.assertContainsKotlin(
+            """
+            @Page("/blog/post")
+            @Composable
+            fun PostPage() {
+                org.jetbrains.compose.web.dom.P {
+                    org.jetbrains.compose.web.dom.Text("Hello")
+                }
+            }
+            """
+        )
+    }
+
     @Test
     fun `unwraps paragraphs only in tight lists`() {
         val tightOutput = fixture.renderMarkdown(

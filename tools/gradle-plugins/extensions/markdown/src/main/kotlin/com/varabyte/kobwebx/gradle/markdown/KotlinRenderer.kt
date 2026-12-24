@@ -111,6 +111,9 @@ class KotlinRenderer internal constructor(
             node.accept(this)
             this.data
         }
+        frontMatterData?.reportWrongTypes(
+            reporter.at(MarkdownLocation(documentMetadata.sourceFile, documentMetadata.sourceFilePath))
+        )
 
         output.append(
             buildString {
@@ -247,21 +250,55 @@ class KotlinRenderer internal constructor(
     }
 
     private class FrontMatterData(val raw: FrontMatterElement.ValueMap) {
-        val root: String? get() = raw.map["root"]?.scalarOrNull()
-        val layout: String? get() = raw.map["layout"]?.scalarOrNull()
-        val funName: String? get() = raw.map["funName"]?.scalarOrNull()
-        val imports: List<String>? get() = raw.map["imports"]?.scalarList() ?: emptyList()
-        val routeOverride: String? get() = raw.map["routeOverride"]?.scalarOrNull()
+        private object Keys {
+            const val ROOT = "root"
+            const val LAYOUT = "layout"
+            const val IMPORTS = "imports"
+            const val FUN_NAME = "funName"
+            const val ROUTE_OVERRIDE = "routeOverride"
+        }
+
+        companion object {
+            private val STRING_KEYS = setOf(Keys.ROOT, Keys.LAYOUT, Keys.FUN_NAME, Keys.ROUTE_OVERRIDE)
+            private val ALL_KOBWEB_KEYS = STRING_KEYS + Keys.IMPORTS
+        }
+
+        val root: String? get() = raw.map[Keys.ROOT]?.scalarOrNull()
+        val layout: String? get() = raw.map[Keys.LAYOUT]?.scalarOrNull()
+        val funName: String? get() = raw.map[Keys.FUN_NAME]?.scalarOrNull()
+        val imports: List<String> get() = raw.map[Keys.IMPORTS]?.scalarList() ?: emptyList()
+        val routeOverride: String? get() = raw.map[Keys.ROUTE_OVERRIDE]?.scalarOrNull()
 
         // Hide front matter data from the user that is meant to be consumed by the renderer
         fun filterUserData(): FrontMatterElement.ValueMap {
-            return FrontMatterElement.ValueMap(raw.map.filterKeys {
-                it != "root" &&
-                    it != "layout" &&
-                    it != "funName" &&
-                    it != "imports" &&
-                    it != "routeOverride"
-            })
+            return FrontMatterElement.ValueMap(raw.map.filterKeys { it !in ALL_KOBWEB_KEYS })
+        }
+
+        /**
+         * Report keys read by the renderer whose values have the wrong type.
+         *
+         * Such values are otherwise ignored without a word, and unquoted YAML makes them easy to write by accident. For
+         * example, `routeOverride: {id}` is a map, not a string.
+         */
+        fun reportWrongTypes(reporter: Reporter) {
+            fun FrontMatterElement.typeName() = when (this) {
+                is FrontMatterElement.Scalar -> "string"
+                is FrontMatterElement.ValueList -> "list"
+                is FrontMatterElement.ValueMap -> "map"
+            }
+
+            STRING_KEYS.forEach { key ->
+                val value = raw.map[key] ?: return@forEach
+                if (value !is FrontMatterElement.Scalar) {
+                    reporter.error("Front matter `$key` must be a string, but YAML parsed it as a ${value.typeName()}. Wrap the value in quotes to keep it as text.")
+                }
+            }
+
+            // An empty `imports:` is YAML null, which the parser turns into an empty string, so treat it as no imports
+            val imports = raw.map[Keys.IMPORTS]
+            if (imports != null && imports !is FrontMatterElement.ValueList && imports.scalarOrNull()?.isEmpty() != true) {
+                reporter.error("Front matter `${Keys.IMPORTS}` must be a list of strings, but YAML parsed it as a ${imports.typeName()}. Write each import as a list item, e.g. `${Keys.IMPORTS}: [\".components.widgets.*\"]`.")
+            }
         }
     }
 
