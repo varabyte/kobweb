@@ -1,6 +1,7 @@
 package com.varabyte.kobwebx.gradle.markdown
 
 import com.varabyte.kobweb.common.collect.TypedMap
+import com.varabyte.kobweb.gradle.core.util.Reporter
 import com.varabyte.kobweb.project.common.FqNameShortcut
 import com.varabyte.kobweb.project.common.PackageName
 import com.varabyte.kobweb.project.common.PackageShortcut
@@ -63,14 +64,14 @@ import kotlin.io.path.invariantSeparatorsPathString
 internal const val INDENT = "    "
 
 /**
- * A markdown renderer that generates a Kobweb source file given an input markdown file.
+ * A Markdown renderer that generates a Kobweb source file given an input Markdown file.
  *
  * @property projectGroup The group of the project, which is used to resolve package shortcuts, e.g. "com.mysite"
  * @property nodeCache Cache which allows us to look up nodes by their relative path.
- * @property defaultRoot The default root layout to use if not specified in the markdown file. If null, and no root is
- *   specified by the markdown file, then no outer root node will be added to the page.
+ * @property defaultRoot The default root layout to use if not specified in the Markdown file. If null, and no root is
+ *   specified by the Markdown file, then no outer root node will be added to the page.
  * @property imports A list of additional imports to include at the top of the generated file.
- * @property handlers A set of handlers that can be used to customize how different markdown nodes are rendered.
+ * @property handlers A set of handlers that can be used to customize how different Markdown nodes are rendered.
  * @property funName The name of the page function that will be generated.
  * @property reporter A reporter that can be used to log warnings and errors.
  */
@@ -223,7 +224,7 @@ class KotlinRenderer internal constructor(
     }
 
     /** Soft breaks between lines should just become spaces. */
-    private inner class SoftLineBreakConversionVisitor : AbstractVisitor() {
+    private class SoftLineBreakConversionVisitor : AbstractVisitor() {
         override fun visit(softLineBreak: SoftLineBreak) {
             val space = Text(" ")
             space.sourceSpans = softLineBreak.sourceSpans
@@ -233,7 +234,7 @@ class KotlinRenderer internal constructor(
     }
 
     /** Avoid a bunch of unnecessary calls to Text functions by merging all sibling text strings together. */
-    private inner class TextMergingVisitor : AbstractVisitor() {
+    private class TextMergingVisitor : AbstractVisitor() {
         override fun visit(text: Text) {
             (text.previous as? Text)?.let { textPrev ->
                 val merged = Text(textPrev.literal + text.literal)
@@ -265,7 +266,7 @@ class KotlinRenderer internal constructor(
     }
 
     /** Read data out of the front matter block (if present) */
-    private inner class FrontMatterVisitor : AbstractVisitor() {
+    private class FrontMatterVisitor : AbstractVisitor() {
         var data: FrontMatterData? = null
             private set
 
@@ -301,7 +302,7 @@ class KotlinRenderer internal constructor(
             // Only warn about a root from front matter. A build script `defaultRoot` being overridden by a page's
             // layout is expected while a site migrates from roots to layouts one page at a time.
             if (hasLayout && !frontMatterData?.root.isNullOrBlank()) {
-                val layoutSource = if (frontMatterData?.layout != null) {
+                val layoutSource = if (frontMatterData.layout != null) {
                     "the front matter also sets `layout`"
                 } else {
                     "the build script sets `markdown.defaultLayout`"
@@ -332,7 +333,7 @@ class KotlinRenderer internal constructor(
         }
 
         private fun doVisit(node: Node, code: String, scope: NodeScope) {
-            val children = scope.childrenOverride ?: sequence<Node> {
+            val children = scope.childrenOverride ?: sequence {
                 var curr: Node? = node.firstChild
                 while (curr != null) {
                     yield(curr)
