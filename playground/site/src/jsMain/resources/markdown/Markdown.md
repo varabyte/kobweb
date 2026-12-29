@@ -88,8 +88,6 @@ For example, here is a widget that turns bullet points into folder icons:
 
 }}}
 
-And though it may not appear it, the following link is actually provided by Kotlin code:
-
-{{{ GoHomeLink }}}
+And though it may not appear it, the following link is actually provided by Kotlin code: ${GoHomeLink}
 
 [id]: http://example.com/

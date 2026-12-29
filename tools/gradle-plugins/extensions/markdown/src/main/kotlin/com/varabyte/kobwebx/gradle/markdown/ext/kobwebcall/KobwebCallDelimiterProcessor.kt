@@ -23,14 +23,16 @@ class KobwebCallDelimiterProcessor(private val delimiters: Pair<Char, Char>) : D
             val opener = openingRun.opener
             val closer = closingRun.closer
 
-            // Author's note: I'm not sure if this is abusing the markdown engine or not, but what we want is the
+            // Author's note: I'm not sure if this is abusing the Markdown engine or not, but what we want is the
             // format ${...}, while this processor only accepts {...}. So what we do is check if the previous literal
             // ahead of us ended with a $ and, if so, swallow it as our own.
             val previousText = opener.previous as? Text ?: return 0
             val previousLiteral = previousText.literal ?: return 0
 
-            val thisBeginsWithDollar = (previousLiteral == "$" ||
-                (previousLiteral.length >= 2 && previousLiteral.takeLast(2) == " $"))
+            val thisBeginsWithDollar = previousLiteral.endsWith('$') && run {
+                val charBeforeDollar = previousLiteral.dropLast(1).lastOrNull()
+                charBeforeDollar == null || charBeforeDollar.isWhitespace()
+            }
 
             if (!thisBeginsWithDollar) return 0
 
