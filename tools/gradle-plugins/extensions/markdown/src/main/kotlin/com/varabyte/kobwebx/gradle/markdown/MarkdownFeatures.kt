@@ -85,17 +85,6 @@ abstract class MarkdownFeatures {
     abstract val kobwebCall: Property<Boolean>
 
     /**
-     * The delimiters used to delineate code for the [kobwebCall] feature.
-     *
-     * By default, it is curly braces `{}`, but you can change the character if this
-     * causes a problem in your project for some unforeseeable reason.
-     *
-     * Square brackets `[]` aren't allowed, since Markdown reserves them for links.
-     */
-    @get:Input
-    abstract val kobwebCallDelimiters: Property<Pair<Char, Char>>
-
-    /**
      * If true, support creating tables via pipe syntax.
      *
      * Defaults to `true`.
@@ -126,7 +115,6 @@ abstract class MarkdownFeatures {
         footnotes.convention(true)
         frontMatter.convention(true)
         kobwebCall.convention(true)
-        kobwebCallDelimiters.convention('{' to '}')
         tables.convention(true)
         taskList.convention(true)
     }
@@ -146,11 +134,7 @@ abstract class MarkdownFeatures {
             extensions.add(FrontMatterExtension.create())
         }
         if (kobwebCall.get()) {
-            val delimiters = kobwebCallDelimiters.get()
-            require('[' !in delimiters.toList() && ']' !in delimiters.toList()) {
-                "Kobweb call delimiters can't be square brackets, since Markdown reserves them for links."
-            }
-            extensions.add(KobwebCallExtension.create(delimiters))
+            extensions.add(KobwebCallExtension.create())
         }
         if (tables.get()) {
             extensions.add(TablesExtension.create())

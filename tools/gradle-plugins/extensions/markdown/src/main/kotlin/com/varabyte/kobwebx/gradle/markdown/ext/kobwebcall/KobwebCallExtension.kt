@@ -22,7 +22,7 @@ import org.commonmark.parser.Parser.ParserExtension
  * }
  * ```
  *
- * The block syntax can be used to wrap markdown with code, as in
+ * The block syntax can be used to wrap Markdown with code, as in
  *
  * ```
  * {{{ .components.widgets.Warning
@@ -30,17 +30,16 @@ import org.commonmark.parser.Parser.ParserExtension
  * }}}
  * ```
  */
-class KobwebCallExtension private constructor(
-    private val delimiters: Pair<Char, Char>
-) : ParserExtension {
+class KobwebCallExtension private constructor() : ParserExtension {
     override fun extend(parserBuilder: Parser.Builder) {
+        val delimiters = '{' to '}'
         parserBuilder.customBlockParserFactory(KobwebCallBlockParser.Factory(delimiters))
         parserBuilder.customDelimiterProcessor(KobwebCallDelimiterProcessor(delimiters))
     }
 
     companion object {
-        fun create(delimiters: Pair<Char, Char>): Extension {
-            return KobwebCallExtension(delimiters)
+        fun create(): Extension {
+            return KobwebCallExtension()
         }
     }
 }
