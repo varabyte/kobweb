@@ -9,8 +9,7 @@ import org.commonmark.parser.delimiter.DelimiterRun
 /**
  * A processor to parse inline Kobweb calls, which look something like `${.components.widgets.Example}`.
  *
- * Note that no spaces are allowed inside the curly braces here, or otherwise, the markdown parser skips over it,
- * unfortunately.
+ * Note that the content can't start or end with whitespace (e.g. `${ Example }`), or the Markdown parser skips over it.
  *
  * @see KobwebCall
  */
